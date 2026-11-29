@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { trackEvent } from "../../utils/analytics.js";
 import { motion } from "framer-motion";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { auth } from "../../firebase";
@@ -55,6 +56,7 @@ const Signup = ({ accountType = "merchant" }) => {
         throw new Error(data?.message || "Signup failed");
       }
 
+      trackEvent("sign_up", { method: "email", signup_type: accountType === "buyer" ? "buyer" : "seller" });
       navigate(buyerPortal ? "/buyer/login" : "/login");
     } catch (err) {
       setError(err.message || "Signup failed");
@@ -102,6 +104,7 @@ const Signup = ({ accountType = "merchant" }) => {
         };
         localStorage.setItem("authUser", JSON.stringify(mergedUser));
         setUser(mergedUser);
+        trackEvent("sign_up", { method: "google", signup_type: buyerPortal ? "buyer" : "seller" });
         requestModeChoice();
       }
 

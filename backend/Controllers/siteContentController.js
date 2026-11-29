@@ -1,5 +1,6 @@
 import SiteContent from "../models/SiteContent.js";
 import { FOOTER_DEFAULTS } from "../constants/footerDefaults.js";
+import { PAGE_DEFAULTS, PAGE_SLUGS } from "../constants/pageDefaults.js";
 
 const MAX_LINKS = 12;
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
@@ -99,5 +100,94 @@ export const updateAdminFooter = async (req, res) => {
   } catch (error) {
     console.error("updateAdminFooter", error);
     return res.status(500).json({ success: false, message: "Unable to save the footer." });
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Website pages (About Us, Privacy Policy, Terms & Conditions, Contact Support)
+// ---------------------------------------------------------------------------
+
+const PAGE_LIMITS = { title: 120, intro: 600, body: 60000 };
+// Keep line breaks and tabs, drop other control characters.
+const cleanBlock = (value, max) =>
+  String(value ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .trim()
+    .slice(0, max);
+
+export const normalizePage = (input = {}) => {
+  const title = cleanBlock(input.title, PAGE_LIMITS.title).replace(/\n+/g, " ");
+  const intro = cleanBlock(input.intro, PAGE_LIMITS.intro);
+  const body = cleanBlock(input.body, PAGE_LIMITS.body);
+  if (!title) return { error: "The page needs a title." };
+  if (!body) return { error: "The page text cannot be empty." };
+  if (String(input.body ?? "").length > PAGE_LIMITS.body) return { error: "The page text is too long (60,000 characters at most)." };
+  return { page: { title, intro, body } };
+};
+
+const pageKey = (slug) => `page:${slug}`;
+
+const readPage = async (slug) => {
+  const defaults = PAGE_DEFAULTS[slug];
+  const row = await SiteContent.findOne({ key: pageKey(slug) }).lean();
+  const saved = row?.data || {};
+  return {
+    slug,
+    label: defaults.label,
+    path: defaults.path,
+    title: saved.title || defaults.title,
+    intro: saved.intro ?? defaults.intro,
+    body: saved.body || defaults.body,
+    edited: Boolean(row),
+    updatedAt: row?.updatedAt || null,
+    updatedBy: row?.updatedBy || "",
+  };
+};
+
+const knownSlug = (slug) => PAGE_SLUGS.includes(String(slug || ""));
+
+export const getPublicPage = async (req, res) => {
+  const { slug } = req.params;
+  if (!knownSlug(slug)) return res.status(404).json({ success: false, message: "Page not found." });
+  try {
+    const { title, intro, body, updatedAt } = await readPage(slug);
+    res.set("Cache-Control", "public, max-age=60");
+    return res.json({ success: true, page: { slug, title, intro, body, updatedAt } });
+  } catch (error) {
+    console.error("getPublicPage", error);
+    const { title, intro, body } = PAGE_DEFAULTS[slug];
+    return res.json({ success: true, page: { slug, title, intro, body, updatedAt: null } });
+  }
+};
+
+export const listAdminPages = async (req, res) => {
+  try {
+    const pages = await Promise.all(PAGE_SLUGS.map(readPage));
+    return res.json({ success: true, pages });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Unable to load the website pages." });
+  }
+};
+
+export const updateAdminPage = async (req, res) => {
+  const { slug } = req.params;
+  if (!knownSlug(slug)) return res.status(404).json({ success: false, message: "Page not found." });
+  try {
+    if (req.body?.restoreOriginal === true) {
+      await SiteContent.deleteOne({ key: pageKey(slug) });
+      return res.json({ success: true, page: await readPage(slug), message: "The original wording is back on the website." });
+    }
+    const { page, error } = normalizePage(req.body?.page || req.body || {});
+    if (error) return res.status(400).json({ success: false, message: error });
+    await SiteContent.findOneAndUpdate(
+      { key: pageKey(slug) },
+      { $set: { data: page, updatedBy: req.admin?.email || "" } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return res.json({ success: true, page: await readPage(slug), message: "Page published. The website shows the changes within a minute." });
+  } catch (error) {
+    console.error("updateAdminPage", error);
+    return res.status(500).json({ success: false, message: "Unable to save the page." });
   }
 };

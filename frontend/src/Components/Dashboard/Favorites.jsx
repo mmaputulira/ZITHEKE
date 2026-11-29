@@ -82,7 +82,7 @@ const Favorites = () => {
 
       <Sidebar />
 
-      <main className="relative flex-1 lg:ml-64 p-6 md:p-10 z-10">
+      <main className="relative flex-1 min-w-0 px-4 pb-6 pt-16 md:p-10 z-10" style={{ marginLeft: "var(--sidebar-width, 0px)" }}>
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 15 }}

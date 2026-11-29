@@ -57,6 +57,7 @@ import NepgReturnPage from "./Components/BoostAdSection/NepgReturnPage.jsx";
 import SafetyTipsPage from "./Components/SafetyTips/SafetyTipsPage.jsx";
 import BrowseListings from "./Components/BrowseListings/BrowseListings.jsx";
 import BoostedPage from "./Components/BoostedPage/BoostedPage.jsx";
+import RouteMeta from "./Components/RouteMeta.jsx";
 
 function App() {
   const { user, loading, mode, pickingMode } = useAuth();
@@ -71,6 +72,7 @@ function App() {
 
   return (
     <>
+    <RouteMeta signedIn={Boolean(user)} mode={mode} />
     {user && pickingMode && <ModePicker />}
     <Routes>
       <Route path="/buyer" element={<MainLayout><BuyerHome /></MainLayout>} />

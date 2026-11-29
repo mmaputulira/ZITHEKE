@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Loader2, RefreshCw, ShieldCheck } from "luci
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { verifyPayment } from "../../services/membership.service.js";
 import useMembershipAccess from "../../hooks/useMembershipAccess.js";
+import { trackEvent } from "../../utils/analytics.js";
 
 const FINAL_SUCCESS = new Set(["paid", "verified", "success"]);
 const FINAL_FAILURE = new Set(["failed", "cancelled", "canceled", "expired", "rejected"]);
@@ -47,6 +48,13 @@ const NepgReturnPage = () => {
       if (next === "success") {
         stoppedRef.current = true;
         setState("success");
+        trackEvent("purchase", {
+          transaction_id: String(paymentId),
+          currency: "MWK",
+          value: Number(result?.payment?.amount || 0),
+          payment_type: "nepg_card",
+          service_type: result?.subscription?.scope === "seller_membership" ? "seller_subscription" : "ad_boost",
+        });
         setMessage("Payment confirmed. Your Zitheke purchase has been activated.");
         await refreshAccess();
         return;

@@ -2,6 +2,7 @@ import { formatPrice } from "../../utils/formatPrice.js";
 // src/Components/Pages/CategoryPage.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import usePageMeta from "../../hooks/usePageMeta.js";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -22,6 +23,10 @@ import {
 
 const CategoryPage = () => {
   const { category } = useParams();
+  usePageMeta({
+    title: category ? `${decodeURIComponent(category)} for sale in Malawi` : "",
+    description: category ? `Buy and sell ${decodeURIComponent(category).toLowerCase()} on Zitheke. Compare prices from sellers across Malawi.` : "",
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const subcategory = new URLSearchParams(location.search).get("sub");

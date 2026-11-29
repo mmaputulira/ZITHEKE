@@ -1,4 +1,5 @@
 import { formatAmount } from "../../utils/formatPrice.js";
+import { trackEvent } from "../../utils/analytics.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clipboard, FileUp, Loader2, ShieldCheck } from "lucide-react";
 import nationalBankLogo from "../../assets/payments/national-bank-lockup.png";
@@ -75,6 +76,7 @@ const BankTransferPayment = ({ plan, adId, ad, scope = "ad_boost" }) => {
     try {
       const payment = await uploadBankProofOfPayment({ paymentId: context.payment._id, file, ...form });
       setContext((prev) => ({ ...prev, payment }));
+      trackEvent("bank_transfer_submitted", { currency: "MWK", value: Number(plan?.price || 0), service_type: isSellerMembership ? "seller_subscription" : "ad_boost" });
       setMessage(
         isSellerMembership
           ? "Proof of Payment received. Your seller subscription is now awaiting review."

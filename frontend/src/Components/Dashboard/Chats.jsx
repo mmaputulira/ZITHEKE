@@ -444,7 +444,7 @@ const Chats = () => {
         <Sidebar />
       </div>
 
-      <div className="lg:ml-64 p-0 sm:p-4">
+      <div className="p-0 sm:p-4" style={{ marginLeft: "var(--sidebar-width, 0px)" }}>
         {/* Split layout upgrade: left glass + right soft blur */}
         <div className="relative flex h-[100dvh] sm:h-[calc(100dvh-1rem)] lg:h-[88vh] overflow-hidden rounded-none sm:rounded-[28px] shadow-none sm:shadow-[0_18px_60px_rgba(15,23,42,0.12)] border-x-0 sm:border border-white/60">
           {/* LEFT PANEL (glassmorphism + subtle gradient) */}

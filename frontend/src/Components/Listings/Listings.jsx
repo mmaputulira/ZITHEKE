@@ -154,7 +154,7 @@ const Listings = () => {
                     />
                     {ad.featured && (
                       <span className="absolute top-3 left-3 px-2.5 py-1 text-[11px] rounded-full font-bold bg-[#F9B233] text-[#1A1D64]">
-                        Boosted
+                        Boosted Ad
                       </span>
                     )}
                   </div>

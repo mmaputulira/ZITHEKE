@@ -1,4 +1,16 @@
 User-agent: *
 Allow: /
+Allow: /api/site/sitemap.xml
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /buyer/account
+Disallow: /checkout
+Disallow: /chats
+Disallow: /set-password
+Disallow: /reset-password-otp
+Disallow: /verify-email
+Disallow: /check-email
 
+# Main pages, plus a list of every live advert and category that updates itself.
 Sitemap: https://zitheke.com/sitemap.xml
+Sitemap: https://zitheke.com/api/site/sitemap.xml

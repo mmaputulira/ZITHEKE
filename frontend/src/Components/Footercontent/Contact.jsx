@@ -7,8 +7,34 @@ import {
   MessageSquare,
 } from "lucide-react";
 import axios from "axios";
+import { trackEvent } from "../../utils/analytics.js";
+import RichText from "../Common/RichText.jsx";
+import useSitePage from "../../hooks/useSitePage.js";
+import usePageMeta from "../../hooks/usePageMeta.js";
+import { PageHero, PageSkeleton } from "./EditablePage.jsx";
+
+// The Contact page text is a list of "### Heading" sections; each one becomes a card.
+const splitIntoCards = (body) => {
+  const parts = String(body || "").split(/^###\s+/m);
+  if (parts[0].trim()) return [];
+  return parts.slice(1).map((part) => {
+    const [heading, ...rest] = part.split("\n");
+    return { heading: heading.trim(), text: rest.join("\n").trim() };
+  }).filter((card) => card.heading);
+};
+
+const iconFor = (heading) => {
+  const h = heading.toLowerCase();
+  if (h.includes("mail")) return Mail;
+  if (h.includes("phone") || h.includes("call") || h.includes("whatsapp")) return Phone;
+  if (h.includes("address") || h.includes("office") || h.includes("location") || h.includes("visit")) return MapPin;
+  return MessageSquare;
+};
 
 const Contact = () => {
+  const { page, loading: pageLoading } = useSitePage("contact");
+  usePageMeta({ title: page?.title || "Contact Support", description: page?.intro || "Contact the Zitheke.com support team." });
+  const contactCards = splitIntoCards(page?.body);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -36,6 +62,7 @@ const Contact = () => {
         type: "success",
         message: res.data?.message || "Message submitted successfully",
       });
+      trackEvent("generate_lead", { lead_method: "contact_form" });
       setForm({ name: "", email: "", subject: "", message: "" });
     } catch (err) {
       const msg =
@@ -49,80 +76,40 @@ const Contact = () => {
 
   return (
     <div className="font-[Poppins] bg-[#F4F6FF] pt-24">
-      {/* ================= HERO ================= */}
-      <section className="relative bg-gradient-to-br from-white via-[#F4F6FF] to-[#E9EDFF] py-20 overflow-hidden">
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#2E3192]/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#2E3192]/20 rounded-full blur-3xl"></div>
+      {pageLoading && !page ? (
+        <PageSkeleton />
+      ) : (
+        <PageHero title={page?.title || "Contact Support"} intro={page?.intro || ""} />
+      )}
 
-        <div className="relative max-w-6xl mx-auto px-6 text-center">
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-4xl md:text-5xl font-bold text-[#2E3192] mb-6"
-          >
-            Contact Support
-          </motion.h1>
-
-          <p className="text-gray-600 text-lg max-w-3xl mx-auto">
-            Need help or have a question? Our support team is here to assist
-            you. Reach out to Zitheke anytime.
-          </p>
-        </div>
-      </section>
-
-      {/* ================= CONTACT INFO ================= */}
-      <section className="max-w-6xl mx-auto px-6 py-16">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
-          {/* Email */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="bg-white rounded-2xl shadow-md p-8 text-center"
-          >
-            <div className="w-14 h-14 mx-auto flex items-center justify-center rounded-full bg-[#2E3192]/10 text-[#2E3192] mb-4">
-              <Mail size={26} />
-            </div>
-            <h3 className="font-semibold text-lg mb-2">Email Support</h3>
-            <p className="text-gray-600 text-sm">
-              support@Zitheke.com
-            </p>
-          </motion.div>
-
-          {/* Phone */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="bg-white rounded-2xl shadow-md p-8 text-center"
-          >
-            <div className="w-14 h-14 mx-auto flex items-center justify-center rounded-full bg-[#2E3192]/10 text-[#2E3192] mb-4">
-              <Phone size={26} />
-            </div>
-            <h3 className="font-semibold text-lg mb-2">Phone</h3>
-            <p className="text-gray-600 text-sm">
-              +265 265 98 0 63 45 36
-            </p>
-          </motion.div>
-
-          {/* Address */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="bg-white rounded-2xl shadow-md p-8 text-center"
-          >
-            <div className="w-14 h-14 mx-auto flex items-center justify-center rounded-full bg-[#2E3192]/10 text-[#2E3192] mb-4">
-              <MapPin size={26} />
-            </div>
-            <h3 className="font-semibold text-lg mb-2">Office Address</h3>
-            <p className="text-gray-600 text-sm">
-              Colby Road, Area 3<br />
-              Lilongwe, Malawi
-            </p>
-          </motion.div>
-        </div>
+      {/* ================= CONTACT INFO (edited in Admin > Website Pages) ================= */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        {contactCards.length ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-12 sm:mb-16">
+            {contactCards.map((card, index) => {
+              const Icon = iconFor(card.heading);
+              return (
+                <motion.div
+                  key={`${card.heading}-${index}`}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4 + index * 0.1 }}
+                  className="bg-white rounded-2xl shadow-md p-6 sm:p-8 text-center"
+                >
+                  <div className="w-14 h-14 mx-auto flex items-center justify-center rounded-full bg-[#2E3192]/10 text-[#2E3192] mb-4">
+                    <Icon size={26} />
+                  </div>
+                  <h3 className="font-semibold text-lg mb-2">{card.heading}</h3>
+                  <RichText source={card.text} className="!space-y-1 !text-sm !leading-6 text-gray-600" />
+                </motion.div>
+              );
+            })}
+          </div>
+        ) : page?.body ? (
+          <article className="mb-12 rounded-3xl bg-white p-6 shadow-md sm:p-10">
+            <RichText source={page.body} />
+          </article>
+        ) : null}
 
         {/* ================= CONTACT FORM ================= */}
         <div className="max-w-4xl mx-auto">

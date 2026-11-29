@@ -23,3 +23,6 @@ export const updateAdminRole = (id,payload) => adminApi.patch(`/ops/admin-access
 export const getSupportCentre = () => adminApi.get("/ops/support").then(r=>r.data?.data || {messages:[],reports:[]});
 export const getWebsiteFooter = () => adminApi.get("/site/footer").then(r=>r.data);
 export const saveWebsiteFooter = (footer) => adminApi.put("/site/footer",{footer}).then(r=>r.data);
+export const getWebsitePages = () => adminApi.get("/site/pages").then(r=>r.data);
+export const saveWebsitePage = (slug, page) => adminApi.put(`/site/pages/${slug}`,{page}).then(r=>r.data);
+export const restoreWebsitePage = (slug) => adminApi.put(`/site/pages/${slug}`,{restoreOriginal:true}).then(r=>r.data);

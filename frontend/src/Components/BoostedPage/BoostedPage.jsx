@@ -185,7 +185,7 @@ const BoostedPage = () => {
                         {ad?.title || ""}
                       </h3>
                       <span className="px-2.5 py-1 text-[11px] font-bold tracking-wide rounded-full bg-[#2E3192] text-white shadow">
-                        BOOSTED
+                        BOOSTED AD
                       </span>
                     </div>
 

@@ -172,6 +172,7 @@
     "category-insight": "dashboard.read",
     "user-growth": "dashboard.read",
     "settings": "settings.own",
-    "website-footer": "site.read"
+    "website-footer": "site.read",
+    "website-pages": "site.read"
   }
 }

@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { formatPrice } from "../../utils/formatPrice.js";
-import Sidebar from "../../Components/Sidebar/Sidebar.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import axios from "axios";
-import { unfeatureAd } from "../../services/membership.service.js";
+import { featureAd, unfeatureAd } from "../../services/membership.service.js";
 import {
   PlusCircle,
   Edit3,
@@ -151,14 +150,31 @@ const MyAds = () => {
   const handleFeatureToggle = async (ad) => {
     if (!ad?._id) return;
 
-    if (!ad.featured) {
-      navigate(`/pricing?adId=${encodeURIComponent(ad._id)}`);
+    const paidBoostStillRunning = Boolean(ad.boostEndDate && new Date(ad.boostEndDate) > new Date());
+
+    // Not boosted and no paid period left: choose a plan and pay.
+    if (!ad.featured && !paidBoostStillRunning) {
+      navigate(`/pricing?mode=boost&adId=${encodeURIComponent(ad._id)}`);
       return;
+    }
+
+    if (ad.featured) {
+      const confirm = await Swal.fire({
+        icon: "question",
+        title: "Pause this boost?",
+        text: "The advert stops showing as a Boosted Ad. The paid period keeps running, and you can switch the boost back on until it ends.",
+        showCancelButton: true,
+        confirmButtonText: "Pause boost",
+        cancelButtonText: "Keep it boosted",
+        confirmButtonColor: "#2E3192",
+      });
+      if (!confirm.isConfirmed) return;
     }
 
     try {
       setTogglingFeatureId(ad._id);
-      await unfeatureAd(ad._id);
+      if (ad.featured) await unfeatureAd(ad._id);
+      else await featureAd(ad._id);
 
       setAds((prev) =>
         prev.map((item) =>
@@ -168,10 +184,10 @@ const MyAds = () => {
 
       Swal.fire({
         icon: "success",
-        title: ad.featured ? "Feature removed" : "Ad featured",
+        title: ad.featured ? "Boost paused" : "Boost switched back on",
         text: ad.featured
-          ? "This ad is no longer shown as boosted."
-          : "This ad is now part of your premium visibility.",
+          ? "This advert is no longer shown as boosted."
+          : "This advert is shown as a Boosted Ad again until its paid period ends.",
         confirmButtonColor: "#2E3192",
       });
     } catch (error) {
@@ -287,16 +303,13 @@ const MyAds = () => {
   const filters = ["All", "Approved", "Pending", "Rejected", "Sold"];
 
   return (
-    <div className="flex h-screen overflow-hidden font-[Poppins] bg-gradient-to-br from-[#E9EDFF] via-[#F2F4FF] to-[#ffffff] text-gray-800 relative">
+    <div className="relative min-h-full overflow-hidden rounded-3xl font-[Poppins] bg-gradient-to-br from-[#E9EDFF] via-[#F2F4FF] to-[#ffffff] text-gray-800">
       {/* Background glow blobs */}
       <div className="absolute -top-20 right-[-8rem] w-96 h-96 bg-[#2E3192]/20 rounded-full blur-3xl"></div>
       <div className="absolute bottom-[-6rem] left-[-5rem] w-72 h-72 bg-[#A3A8E8]/30 rounded-full blur-3xl"></div>
 
-      {/* Sidebar */}
-      <Sidebar />
-
-      {/* MAIN CONTENT */}
-      <main className="flex-1 lg:ml-64 overflow-y-auto overflow-x-hidden no-scrollbar p-8 relative z-10">
+      {/* MAIN CONTENT (the dashboard layout already places the sidebar) */}
+      <main className="relative z-10 overflow-x-hidden p-4 sm:p-6 lg:p-8">
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
           <div>
@@ -352,7 +365,7 @@ const MyAds = () => {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2E3192]/70">Advert Boosts</p>
-              <p className="mt-1 text-sm text-gray-600">Choose the exact listing you want to promote. Each paid plan applies only to that advert and expires automatically at the end of its purchased period.</p>
+              <p className="mt-1 text-sm text-gray-600">Tap <strong>Boost this advert</strong> on the picture of an approved listing, choose a plan and pay. Each paid plan applies only to that advert and expires automatically at the end of its purchased period.</p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#EEF2FF] px-4 py-2 text-sm font-semibold text-[#2E3192]">
               <Sparkles size={16} className="text-[#F4B400]" />
@@ -427,6 +440,18 @@ const MyAds = () => {
                     >
                       {ad.status}
                     </Badge>
+                    {ad.status === "Approved" && !ad.featured && !(ad.boostEndDate && new Date(ad.boostEndDate) > new Date()) ? (
+                      <button
+                        type="button"
+                        onClick={() => handleFeatureToggle(ad)}
+                        className="absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F9B233] px-4 py-2 text-xs font-bold text-[#1A1D64] shadow-lg transition hover:scale-105"
+                      >
+                        <Sparkles size={14} /> Boost this advert
+                      </button>
+                    ) : null}
+                    {ad.featured ? (
+                      <span className="absolute top-3 right-3 rounded-full bg-[#F9B233] px-2.5 py-1 text-[11px] font-bold text-[#1A1D64] shadow">Boosted Ad</span>
+                    ) : null}
                   </CardHeader>
 
                   <CardContent className="p-5">
@@ -458,7 +483,7 @@ const MyAds = () => {
                       <div className="flex items-center gap-2">
                         {ad.featured && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#F4B400]/15 px-2 py-1 font-semibold text-[#7a5600]">
-                            <Crown size={12} /> Featured
+                            <Crown size={12} /> Boosted Ad
                           </span>
                         )}
                         <span className="capitalize">{ad.category}</span>
@@ -473,7 +498,7 @@ const MyAds = () => {
                     )}
                   </CardContent>
 
-                  <CardFooter className="flex justify-between items-center gap-2 px-5 pb-5 pt-0">
+                  <CardFooter className="flex flex-wrap justify-between items-center gap-2 px-5 pb-5 pt-0">
                     <Button
                       variant="outline"
                       className="text-xs rounded-full px-3 border-[#2E3192] text-[#2E3192] hover:bg-[#E9EDFF]"
@@ -495,8 +520,9 @@ const MyAds = () => {
 
                     <Button
                       variant="outline"
-                      disabled={togglingFeatureId === ad._id}
-                      className={`text-xs rounded-full px-3 ${
+                      disabled={togglingFeatureId === ad._id || (!ad.featured && ad.status !== "Approved")}
+                      title={!ad.featured && ad.status !== "Approved" ? "Only approved adverts can be boosted" : undefined}
+                      className={`text-xs rounded-full px-3 disabled:opacity-50 ${
                         ad.featured
                           ? "border-[#F4B400] text-[#7a5600] hover:bg-[#fff8dd]"
                           : "border-[#2E3192] text-[#2E3192] hover:bg-[#E9EDFF]"
@@ -508,7 +534,7 @@ const MyAds = () => {
                       ) : (
                         <Crown size={16} />
                       )}
-                      {ad.featured ? "Unfeature" : "Boost Ad"}
+                      {ad.featured ? "Pause boost" : ad.boostEndDate && new Date(ad.boostEndDate) > new Date() ? "Resume boost" : "Boost Ad"}
                     </Button>
 
                     <Button
