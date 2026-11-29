@@ -41,6 +41,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import Swal from "sweetalert2";
 import SellerChatPopup from "../ChatPopup/SellerChatPopup";
+import PremiumSellerBadge from "../Common/PremiumSellerBadge.jsx";
 import { promptCurrencyAmount } from "../../utils/promptCurrencyAmount";
 
 const normalizePhone = (number) => {
@@ -1025,6 +1026,7 @@ const ProductDetails = () => {
                     <p className="font-semibold text-gray-900 text-lg leading-tight group-hover:text-[#2E3192] transition">
                       {ad.ownerName || "Unknown Seller"}
                     </p>
+                    <PremiumSellerBadge uid={ad.ownerUid} className="mt-1 w-fit" />
 
                     {ad.ownerCity && (
                       <p className="text-sm text-gray-500 mt-1 flex items-center gap-1">

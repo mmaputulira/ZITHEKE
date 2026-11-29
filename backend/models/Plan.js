@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { BOOST_PLACEMENT_VALUES, PLAN_KIND_VALUES } from "../constants/planKinds.js";
 
 const planSchema = new mongoose.Schema(
   {
@@ -47,6 +48,18 @@ const planSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       index: true,
+    },
+    // "subscription" (seller account plan) or "boost" (advert promotion package).
+    kind: {
+      type: String,
+      enum: PLAN_KIND_VALUES,
+      default: "subscription",
+      index: true,
+    },
+    // Boost packages only: where the boosted advert gets extra placement.
+    placements: {
+      type: [{ type: String, enum: BOOST_PLACEMENT_VALUES }],
+      default: undefined,
     },
   },
   { timestamps: true }

@@ -8,7 +8,8 @@ const handleError = (res, error, fallbackMessage) =>
 
 export const listPlans = async (req, res) => {
   try {
-    const plans = await planService.listPublicPlans();
+    const kind = String(req.query?.kind || "").trim().toLowerCase();
+    const plans = await planService.listPublicPlans(kind);
     return res.status(200).json({
       success: true,
       plans,

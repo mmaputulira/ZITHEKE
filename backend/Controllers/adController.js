@@ -1,4 +1,5 @@
 import { activeMerchantUids } from "../Services/publicMerchants.service.js";
+import { rankedAdsQuery } from "../Services/promotionRanking.service.js";
 import { assertMerchantUid } from "../Services/marketplaceIdentity.service.js";
 import { isPurchasable } from "../utils/marketplacePolicy.js";
 import { expireActiveAdBoostForSale } from "../Services/payments/subscriptionExpiry.service.js";
@@ -600,23 +601,30 @@ export const getPromoAds = async (req, res) => {
   try {
     const { category, limit = 3 } = req.query;
     const normalizedLimit = Math.min(Math.max(parseInt(limit, 10) || 3, 1), 24);
+    // Homepage promotional spaces show only boosts whose package includes the
+    // homepage. The Boosted Adverts page asks for placement=any.
+    const placement = req.query.placement === "any" ? "any" : "homepage";
+    const now = new Date();
 
     const filters = {
       status: "Approved",
       ownerUid:{ $in:await activeMerchantUids() },
       featured: true,
+      $or: [{ boostEndDate: null }, { boostEndDate: { $gt: now } }],
+      ...(placement === "homepage" ? { $and: [{ $or: [{ boostPlacements: { $exists: false } }, { boostPlacements: null }, { boostPlacements: "homepage" }] }] } : {}),
     };
 
     if (category) {
       filters.category = category;
     }
 
-      const ads = await Ad.find(filters)
-        .sort({ createdAt: -1 }) // latest featured first
-        .limit(normalizedLimit)
-       .select(
-    "_id title price images condition category city location ownerName negotiable"
-  );
+    // Ordered by the promotional ranking: package level, amount paid, seller tier...
+    const ads = await rankedAdsQuery(Ad, {
+      match: filters,
+      placement,
+      limit: normalizedLimit,
+      project: { _id: 1, title: 1, price: 1, images: 1, condition: 1, category: 1, city: 1, location: 1, ownerName: 1, ownerUid: 1, negotiable: 1, featured: 1, boostEndDate: 1, createdAt: 1 },
+    });
 
 
     res.status(200).json({
@@ -707,22 +715,32 @@ export const getAllAds = async (req, res) => {
       price_desc: { price: -1, createdAt: -1 },
       popular: { views: -1, favouritesCount: -1, createdAt: -1 },
     };
-    const sortBy = sortMap[String(sort || "").toLowerCase()] || sortMap.newest;
+    const sortKey = String(sort || "").toLowerCase();
+    const sortBy = sortMap[sortKey] || sortMap.newest;
+    const listFields =
+      "title description price currency images category subcategory " +
+      "city location state ownerUid ownerName status views favouritesCount negotiable featured boostEndDate createdAt " +
+      "condition brand model storage year mileage fuelType warranty " +
+      "partName partCategory originalType workingStatus accessoryType vehicleType accessoryCondition " +
+      "bedrooms bathrooms area furnishing floorNumber totalFloors parking washroom roomType plotArea plotType facing " +
+      "salary experience company quantity seedType variety fertilizerType form pesticideType targetCrop toolName powerType serviceType availability serviceArea sportType weight " +
+      "size color type age breed gender fileType accessType";
+
+    // The default order ("newest" / "recommended") uses the promotional ranking.
+    // A sort the buyer picks (price, oldest, popular) is left untouched.
+    const useRanking = !sortKey || sortKey === "newest" || sortKey === "recommended";
 
     const [ads, total] = await Promise.all([
-      Ad.find(filters)
-        .sort(sortBy)
-        .skip(skip)
-        .limit(normalizedLimit)
-        .select(
-          "title description price currency images category subcategory " +
-            "city location state ownerUid ownerName status views favouritesCount negotiable featured createdAt " +
-            "condition brand model storage year mileage fuelType warranty " +
-            "partName partCategory originalType workingStatus accessoryType vehicleType accessoryCondition " +
-            "bedrooms bathrooms area furnishing floorNumber totalFloors parking washroom roomType plotArea plotType facing " +
-            "salary experience company quantity seedType variety fertilizerType form pesticideType targetCrop toolName powerType serviceType availability serviceArea sportType weight " +
-            "size color type age breed gender fileType accessType"
-        ),
+      useRanking
+        ? rankedAdsQuery(Ad, {
+            match: filters,
+            placement: q ? "search" : "category",
+            query: q,
+            skip,
+            limit: normalizedLimit,
+            project: Object.fromEntries(listFields.split(/\s+/).filter(Boolean).map((f) => [f, 1])),
+          })
+        : Ad.find(filters).sort(sortBy).skip(skip).limit(normalizedLimit).select(listFields),
       Ad.countDocuments(filters),
     ]);
 
@@ -1215,10 +1233,13 @@ export const searchAds = async (req, res) => {
     }
 
     const [ads, total] = await Promise.all([
-      Ad.find(filters)
-        .sort({ featured: -1, createdAt: -1 })
-        .skip((normalizedPage - 1) * normalizedLimit)
-        .limit(normalizedLimit),
+      rankedAdsQuery(Ad, {
+        match: filters,
+        placement: "search",
+        query,
+        skip: (normalizedPage - 1) * normalizedLimit,
+        limit: normalizedLimit,
+      }),
       Ad.countDocuments(filters),
     ]);
 

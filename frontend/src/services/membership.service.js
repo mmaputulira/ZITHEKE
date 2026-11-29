@@ -14,8 +14,8 @@ export const PAYMENT_METHODS = {
   NATIONAL_BANK: "national_bank_transfer",
 };
 
-export const listMembershipPlans = async () => {
-  const { data } = await api.get("/plans");
+export const listMembershipPlans = async (kind = "") => {
+  const { data } = await api.get("/plans", kind ? { params: { kind } } : undefined);
   return Array.isArray(data?.plans) ? data.plans : [];
 };
 

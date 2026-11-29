@@ -315,6 +315,11 @@ geo: {
     },
     boostStartDate: { type: Date, default: null },
     boostEndDate: { type: Date, default: null },
+    // The boost package bought for this advert (used by the promotional ranking).
+    boostPriority: { type: Number, default: 0 },
+    boostAmount: { type: Number, default: 0 },
+    boostPlacements: { type: [String], default: undefined },
+    boostPackageName: { type: String, default: "" },
     expiryDate: {
       type: Date,
       default: null,

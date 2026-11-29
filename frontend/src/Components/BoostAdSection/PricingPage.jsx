@@ -61,7 +61,7 @@ const PricingPage = () => {
     const fetchPlans = async () => {
       try {
         setPlansLoading(true);
-        const result = await listMembershipPlans();
+        const result = await listMembershipPlans(isAccountMode ? "subscription" : "boost");
         if (!mounted) return;
         setPlans(result);
         setPlansError("");
@@ -75,7 +75,7 @@ const PricingPage = () => {
     };
     fetchPlans();
     return () => { mounted = false; };
-  }, []);
+  }, [isAccountMode]);
 
   const sortedPlans = useMemo(
     () => [...plans].sort((a, b) => Number(a?.priorityLevel || 0) - Number(b?.priorityLevel || 0)),
@@ -104,6 +104,13 @@ const PricingPage = () => {
 
   const currentPlanSlug = String(access?.plan?.slug || "free").toLowerCase();
   const hasActiveMembership = Boolean(access?.hasActiveSubscription && access?.isPremium);
+  // An advert that is already boosted can only move up to a higher package;
+  // the unused days of the current boost carry over to the new one.
+  const runningBoost =
+    !isAccountMode && selectedAd?.featured && selectedAd?.boostEndDate && new Date(selectedAd.boostEndDate) > new Date()
+      ? { priority: Number(selectedAd.boostPriority || 0), name: selectedAd.boostPackageName || "a boost", endDate: selectedAd.boostEndDate }
+      : null;
+
   const visiblePlans = isAccountMode
     ? sortedPlans
     : sortedPlans.filter((plan) => String(plan?.slug || "").toLowerCase() !== "free");
@@ -145,6 +152,11 @@ const PricingPage = () => {
               <button type="button" onClick={() => navigate("/pricing?mode=boost")} className="shrink-0 text-xs font-semibold text-[#2E3192] underline">Change advert</button>
             </div>
           ) : null}
+          {runningBoost ? (
+            <div className="mx-auto mt-3 max-w-xl rounded-2xl border border-[#F9B233]/40 bg-[#FFF7E2] px-4 py-3 text-left text-sm text-[#7A5600]">
+              This advert is already boosted with <strong>{runningBoost.name}</strong> until {new Date(runningBoost.endDate).toLocaleDateString("en-GB")}. You can upgrade to a higher package; the days left on the current boost are added to the new one.
+            </div>
+          ) : null}
           {isAccountMode && hasActiveMembership ? (
             <div className="mx-auto mt-5 max-w-2xl rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
               Your current seller plan is <strong>{access?.plan?.name}</strong>. You can review the available tiers below; a new paid plan can be selected after the current one expires.
@@ -171,7 +183,8 @@ const PricingPage = () => {
           <div className={`grid grid-cols-1 gap-8 sm:grid-cols-2 ${isAccountMode ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
             {visiblePlans.map((plan) => {
               const slug = String(plan?.slug || "").toLowerCase();
-              const isPopular = slug === "plus";
+              const isPopular = slug === "plus" || slug === "boost-plus";
+              const belowRunning = Boolean(runningBoost && runningBoost.priority > 0 && Number(plan?.priorityLevel || 0) <= runningBoost.priority);
               const isCurrent = isAccountMode && slug === currentPlanSlug;
               const features = isAccountMode ? ACCOUNT_FEATURES[slug] || [] : Array.isArray(plan.features) ? plan.features : [];
 
@@ -185,9 +198,10 @@ const PricingPage = () => {
                   features={features}
                   popular={isPopular}
                   current={isCurrent}
-                  buttonLabel={isAccountMode ? "Choose seller plan" : adId ? "Choose boost plan" : "Choose an advert first"}
+                  buttonLabel={isAccountMode ? "Choose seller plan" : !adId ? "Choose an advert first" : runningBoost ? "Upgrade boost" : "Choose boost plan"}
                   currentLabel="Current seller plan"
-                  disabled={isAccountMode && (isCurrent || hasActiveMembership)}
+                  disabled={(isAccountMode && (isCurrent || hasActiveMembership)) || belowRunning}
+                  disabledLabel={belowRunning ? "Choose a higher package" : "Current plan active"}
                   helperText={isAccountMode ? "Account-level seller subscription. Advert boosts are purchased separately." : "This plan applies only to the advert you selected."}
                   onClick={() => handleSelectPlan(plan)}
                 />
@@ -206,7 +220,7 @@ const PricingPage = () => {
   );
 };
 
-const PriceCard = ({ title, price, subline, features, bestValue, popular = false, current = false, buttonLabel, currentLabel, helperText, disabled = false, onClick }) => (
+const PriceCard = ({ title, price, subline, features, bestValue, popular = false, current = false, buttonLabel, currentLabel, helperText, disabled = false, disabledLabel = "Current plan active", onClick }) => (
   <motion.div whileHover={{ y: disabled ? 0 : -8, scale: disabled ? 1 : popular ? 1.03 : 1.015 }} transition={{ type: "spring", stiffness: 220 }} className={`relative rounded-3xl border bg-white p-8 ${popular ? "border-[#93c5fd] shadow-lg" : "border-gray-200 shadow-md"}`} style={{ borderTopWidth: "5px", borderTopColor: popular ? "#F9B233" : "#2E3192" }}>
     {popular ? <div className="absolute -top-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#FFF7E2] px-4 py-1 text-xs font-bold text-[#7A5600] shadow-sm ring-1 ring-[#F9B233]/30"><Star size={14} />Most Popular</div> : null}
     <h3 className="text-center text-xl font-bold text-[#2E3192]">{title}</h3>
@@ -214,7 +228,7 @@ const PriceCard = ({ title, price, subline, features, bestValue, popular = false
     {current ? (
       <div className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 py-3 font-semibold text-emerald-700"><BadgeCheck size={16} />{currentLabel}</div>
     ) : (
-      <button type="button" onClick={onClick} disabled={disabled} className="mt-6 w-full rounded-xl bg-[#2E3192] py-3 font-semibold text-white transition hover:bg-[#232780] disabled:cursor-not-allowed disabled:bg-slate-300">{disabled ? "Current plan active" : buttonLabel}</button>
+      <button type="button" onClick={onClick} disabled={disabled} className="mt-6 w-full rounded-xl bg-[#2E3192] py-3 font-semibold text-white transition hover:bg-[#232780] disabled:cursor-not-allowed disabled:bg-slate-300">{disabled ? disabledLabel : buttonLabel}</button>
     )}
     <div className="mt-6 space-y-2">{features.map((item, index) => <div key={`${item}-${index}`} className="flex items-start gap-2 text-sm text-[#2E3192]/80"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EEF1FF]"><Check size={12} className="text-[#2E3192]" /></span><span>{item}</span></div>)}</div>
     {helperText ? <p className="mt-5 text-center text-xs leading-5 text-slate-400">{helperText}</p> : null}

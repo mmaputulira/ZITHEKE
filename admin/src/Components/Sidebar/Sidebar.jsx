@@ -1,16 +1,19 @@
 import { useAdminAccess } from "../../AdminRoutes/AdminAccessContext.jsx";
 import policy from "../../adminAccess.json";
-import React,{useMemo,useState}from"react";import{NavLink,useNavigate}from"react-router-dom";import Swal from"sweetalert2";import{LayoutDashboard,WalletCards,CreditCard,BadgeDollarSign,Users,ListChecks,FolderOpen,Tags,Inbox,MessageSquare,AlertTriangle,LifeBuoy,BellRing,Shield,ScrollText,HeartPulse,Settings,LogOut,Menu,X,BarChart3,PanelBottom,FileText}from"lucide-react";
+import React,{useMemo,useState}from"react";import{NavLink,useNavigate}from"react-router-dom";import Swal from"sweetalert2";import{LayoutDashboard,WalletCards,CreditCard,BadgeDollarSign,Users,ListChecks,FolderOpen,Tags,Inbox,MessageSquare,AlertTriangle,LifeBuoy,BellRing,Shield,ScrollText,HeartPulse,Settings,LogOut,Menu,X,BarChart3,PanelBottom,FileText,TrendingUp,PieChart,Tag}from"lucide-react";
 const AdminSidebar=()=>{const[mobile,setMobile]=useState(false);const navigate=useNavigate();const {admin:data,can:allowed}=useAdminAccess();const role=(data.roles||[]).map(value=>policy.labels[value]||value).join(" · ");const menus=useMemo(()=>[
 {n:'Dashboard',i:LayoutDashboard,p:'/admin'},
 {n:'Reconciliation',i:WalletCards,p:'/admin/reconciliation',r:['finance','reporting']},
 {n:'Payment Verification',i:CreditCard,p:'/admin/payment-verification',r:['finance']},
 {n:'Plans & Pricing',i:BadgeDollarSign,p:'/admin/plans-pricing',r:['marketplace']},
+{n:'Promotion Ranking',i:TrendingUp,p:'/admin/promotion-ranking',r:['marketplace','finance','reporting']},
+{n:'Revenue by Service',i:PieChart,p:'/admin/revenue-model',r:['finance','reporting']},
 {n:'Buyer Purchases',i:ListChecks,p:'/admin/orders',r:['marketplace','support','reporting']},
 {n:'Buyers & Merchants',i:Users,p:'/admin/users',r:['marketplace','support','finance','moderator']},
 {n:'Advert Moderation',i:ListChecks,p:'/admin/ads',r:['marketplace','moderator']},
 {n:'All Ads',i:FolderOpen,p:'/admin/ads-library',r:['marketplace','moderator']},
 {n:'Categories',i:Tags,p:'/admin/categories',r:['marketplace']},
+{n:'Weekly Deals',i:Tag,p:'/admin/weekly-deals',r:['marketplace','content']},
 {n:'Website Pages',i:FileText,p:'/admin/website-pages',r:['marketplace','content']},
 {n:'Website Footer',i:PanelBottom,p:'/admin/website-footer',r:['marketplace','content']},
 {n:'Reported Listings',i:AlertTriangle,p:'/admin/reports',r:['marketplace','moderator','support']},

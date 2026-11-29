@@ -28,6 +28,7 @@ import SafetyTips from "../SafetyTips/SafetyTips.jsx";
 import KitchenwarePromo from "../KitchenwarePromo/KitchenwarePromo.jsx";
 import BoostAdSection from "../BoostAdSection/BoostAdSection.jsx";
 import Livestock from "../CategorySlider/Livestock.jsx";
+import WeeklyDeals from "../WeeklyDeals/WeeklyDeals.jsx";
 
 const Home = () => {
   return (
@@ -35,6 +36,7 @@ const Home = () => {
       <HeroSection />
 
       <CategoryBar />
+      <WeeklyDeals />
       <PromotedSellers />
       <Utensils />
 

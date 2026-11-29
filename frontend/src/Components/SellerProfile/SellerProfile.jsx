@@ -27,6 +27,7 @@ import {
 import { getAvatarSrc, handleAvatarFallback } from "../../utils/avatar.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import api from "../../api/axios.js";
+import PremiumSellerBadge from "../Common/PremiumSellerBadge.jsx";
 import Swal from "sweetalert2";
 
 const SellerProfile = () => {
@@ -437,6 +438,7 @@ const SellerProfile = () => {
                     Seller Trust
                   </h3>
 
+                  <PremiumSellerBadge uid={sellerId} size="lg" className="mt-3" />
                   {trustBadges.length === 0 ? (
                     <p className="mt-2 text-sm text-gray-500">
                       No trust signals available yet.

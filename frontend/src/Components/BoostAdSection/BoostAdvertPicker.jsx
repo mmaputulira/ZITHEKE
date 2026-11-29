@@ -106,7 +106,10 @@ const BoostAdvertPicker = ({ onPicked, compact = false }) => {
               ) : null}
             </div>
             {boosted ? (
-              <span className="shrink-0 rounded-full bg-[#F9B233]/20 px-3 py-1.5 text-xs font-bold text-[#7a5600]">Boosted Ad</span>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className="rounded-full bg-[#F9B233]/20 px-3 py-1 text-xs font-bold text-[#7a5600]">Boosted Ad</span>
+                <button type="button" onClick={() => pick(ad)} className="text-xs font-semibold text-[#2E3192] underline">Upgrade</button>
+              </div>
             ) : (
               <button
                 type="button"

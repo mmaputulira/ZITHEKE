@@ -54,6 +54,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import siteContentRoutes from "./routes/siteContentRoutes.js";
 import paymentReconciliationService from "./Services/payments/paymentReconciliation.service.js";
 import subscriptionExpiryService from "./Services/payments/subscriptionExpiry.service.js";
+import planService from "./Services/payments/plan.service.js";
 
 
 
@@ -726,6 +727,9 @@ const startServer = async () => {
       });
     });
 
+    planService.ensureDefaultBoostPackages()
+      .then(({ created }) => { if (created) console.log(`Created ${created} starting boost packages`); })
+      .catch((err) => console.error("Boost package setup failed:", err?.message || err));
     paymentReconciliationService.startPaymentReconciliationScheduler();
     const expiryIntervalMs = Math.max(60_000, Number(process.env.SUBSCRIPTION_EXPIRY_INTERVAL_MS || 300_000));
     const runBoostExpiry = () => subscriptionExpiryService.runExpirySync({ source: "scheduled_boost_expiry" }).catch((err) => console.error("Boost expiry sync failed:", err?.message || err));

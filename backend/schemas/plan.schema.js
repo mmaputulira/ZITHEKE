@@ -60,6 +60,8 @@ export const createPlanSchema = z.object({
     .number()
     .int()
     .min(0, "priorityLevel must be 0 or greater"),
+  kind: z.enum(["subscription", "boost"]).optional(),
+  placements: z.array(z.enum(["homepage", "category", "search"])).max(3).optional(),
 });
 
 export const updatePlanSchema = createPlanSchema
