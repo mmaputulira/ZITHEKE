@@ -21,7 +21,7 @@
     "migrate:ad-specific-boosts": "node scripts/migrate-ad-specific-boosts.js",
     "backfill:boost-performance": "node scripts/backfill-boost-performance-baseline.js",
     "migrate:seller-membership-index": "node scripts/ensure-seller-membership-index.js",
-    "test": "node --test tests/marketplace.test.js",
+    "test": "node --test tests/siteContent.test.js tests/marketplace.test.js",
     "migrate:marketplace": "node scripts/migrate-marketplace-accounts.js",
     "assign:staff": "node scripts/assign-zitheke-staff.js",
     "provision:staff": "node scripts/provision-zitheke-staff.js",

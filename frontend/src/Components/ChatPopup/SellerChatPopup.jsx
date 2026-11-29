@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { trackEvent } from "../../utils/analytics.js";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { MessageCircle, X, Send, ExternalLink, RotateCw, AlertCircle } from "lucide-react";
@@ -208,6 +209,7 @@ export default function SellerChatPopup({ ad, user }) {
         message: body,
         clientTempId: tempId,
       });
+      if (!conversationId) trackEvent("generate_lead", { lead_method: "chat", item_category: ad?.category || "" });
       if (data?.conversationId) setConversationId(String(data.conversationId));
       setMessages((prev) => prev.map((m) => (m.clientTempId === tempId ? { ...data, clientTempId: tempId } : m)));
     } catch (err) {

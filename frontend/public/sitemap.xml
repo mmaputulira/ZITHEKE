@@ -1,29 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Main pages. Adverts and categories are listed in https://zitheke.com/api/site/sitemap.xml -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-
-  <url>
-    <loc>https://zitheke.com/</loc>
-    <priority>1.0</priority>
-  </url>
-
-  <url>
-    <loc>https://zitheke.com/about</loc>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
-    <loc>https://zitheke.com/contact</loc>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
-    <loc>https://zitheke.com/privacy-policy</loc>
-    <priority>0.7</priority>
-  </url>
-
-  <url>
-    <loc>https://zitheke.com/terms-and-conditions</loc>
-    <priority>0.7</priority>
-  </url>
-
+  <url><loc>https://zitheke.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://zitheke.com/all-ads</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zitheke.com/boosted-ads</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://zitheke.com/browse-listings</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://zitheke.com/sellers</loc><changefreq>daily</changefreq><priority>0.6</priority></url>
+  <url><loc>https://zitheke.com/safety-tips</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://zitheke.com/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://zitheke.com/contact</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://zitheke.com/privacy-policy</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://zitheke.com/terms</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
 </urlset>

@@ -1,4 +1,6 @@
 // src/pages/ProductDetails/ProductDetails.jsx
+import usePageMeta from "../../hooks/usePageMeta.js";
+import { trackEvent } from "../../utils/analytics.js";
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import api from "../../api/axios";
@@ -81,6 +83,18 @@ const ProductDetails = () => {
 
   const BASE_URL = "/api";
   const [ad, setAd] = useState(null);
+  const metaImage = (() => {
+    const raw = String(ad?.images?.[0] || "");
+    if (!raw) return "";
+    return /^https?:\/\//i.test(raw) ? raw : `${window.location.origin}${raw.startsWith("/") ? "" : "/"}${raw}`;
+  })();
+  usePageMeta({
+    title: ad?.title,
+    description: ad
+      ? [ad.price ? `MWK ${Number(ad.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "", [ad.city, ad.location].filter(Boolean).join(", "), ad.description].filter(Boolean).join(" · ")
+      : "",
+    image: metaImage,
+  });
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState("");
@@ -301,6 +315,7 @@ const ProductDetails = () => {
     if (!amount) return;
     try {
       await api.post("/marketplace/offers", { adId: ad._id, amount });
+      trackEvent("generate_lead", { lead_method: "offer", item_category: ad?.category || "" });
       Swal.fire({ icon: "success", title: "Offer sent", text: "The seller can accept, decline or counter your offer.", confirmButtonColor: "#2E3192" });
     } catch (err) { Swal.fire("Offer not sent", err?.response?.data?.message || "Please try again.", "error"); }
   };
@@ -575,6 +590,7 @@ const ProductDetails = () => {
     const waUrl = `https://wa.me/${sellerWhatsappNumber}?text=${encodeURIComponent(
       message
     )}`;
+    trackEvent("generate_lead", { lead_method: "whatsapp", item_category: ad?.category || "" });
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -799,7 +815,7 @@ const ProductDetails = () => {
               {/* Optional Featured or Verified Badge */}
               {ad.featured && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 text-sm font-semibold bg-[#2E3192]/10 text-[#2E3192] rounded-full shadow-sm">
-                  ⭐ Featured
+                  ⭐ Boosted Ad
                 </span>
               )}
               {sellerStats?.isVerifiedSeller && !ad.featured && (

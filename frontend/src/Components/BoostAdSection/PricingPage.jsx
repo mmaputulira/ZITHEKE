@@ -6,6 +6,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { listMembershipPlans } from "../../services/membership.service.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import useMembershipAccess from "../../hooks/useMembershipAccess.js";
+import BoostAdvertPicker from "./BoostAdvertPicker.jsx";
+import { getAdForBoost } from "../../services/membership.service.js";
 
 const getDisplayPlanPrice = (plan) => {
   const price = Number(plan?.price || 0);
@@ -44,6 +46,15 @@ const PricingPage = () => {
   const [plans, setPlans] = useState([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [plansError, setPlansError] = useState("");
+  const [selectedAd, setSelectedAd] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    setSelectedAd(null);
+    if (!adId || isAccountMode) return undefined;
+    getAdForBoost(adId).then((ad) => { if (mounted) setSelectedAd(ad); }).catch(() => {});
+    return () => { mounted = false; };
+  }, [adId, isAccountMode]);
 
   useEffect(() => {
     let mounted = true;
@@ -85,7 +96,7 @@ const PricingPage = () => {
     }
 
     if (!adId) {
-      navigate("/dashboard/my-ads");
+      document.getElementById("choose-advert")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     navigate(`/checkout?mode=boost&plan=${encodeURIComponent(slug)}&adId=${encodeURIComponent(adId)}`);
@@ -109,7 +120,7 @@ const PricingPage = () => {
           <button type="button" onClick={() => navigate("/pricing?mode=account")} className={`flex-1 rounded-full px-4 py-2.5 text-sm font-semibold transition ${isAccountMode ? "bg-[#2E3192] text-white shadow" : "text-[#2E3192]"}`}>
             Seller Subscription
           </button>
-          <button type="button" onClick={() => navigate(adId ? `/pricing?mode=boost&adId=${encodeURIComponent(adId)}` : "/dashboard/my-ads")} className={`flex-1 rounded-full px-4 py-2.5 text-sm font-semibold transition ${!isAccountMode ? "bg-[#2E3192] text-white shadow" : "text-[#2E3192]"}`}>
+          <button type="button" onClick={() => navigate(adId ? `/pricing?mode=boost&adId=${encodeURIComponent(adId)}` : "/pricing?mode=boost")} className={`flex-1 rounded-full px-4 py-2.5 text-sm font-semibold transition ${!isAccountMode ? "bg-[#2E3192] text-white shadow" : "text-[#2E3192]"}`}>
             Boost an Advert
           </button>
         </div>
@@ -127,9 +138,11 @@ const PricingPage = () => {
               ? "Your seller subscription applies to your Zitheke account. It does not automatically boost every advert, so you remain free to promote individual listings separately."
               : "The plan you choose here applies only to the selected product or service listing. Your seller account plan remains separate."}
           </p>
-          {!isAccountMode && !adId ? (
-            <div className="mx-auto mt-5 max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
-              Start from <strong>My Ads → Boost Ad</strong> so Zitheke can link the payment to the correct listing.
+          {!isAccountMode && adId && selectedAd ? (
+            <div className="mx-auto mt-5 flex max-w-xl items-center gap-3 rounded-2xl border border-[#DDE4FF] bg-[#F8F9FF] px-4 py-3 text-left">
+              <Rocket size={18} className="shrink-0 text-[#F9B233]" />
+              <p className="min-w-0 flex-1 truncate text-sm text-[#1A1D64]">Boosting: <strong>{selectedAd.title}</strong></p>
+              <button type="button" onClick={() => navigate("/pricing?mode=boost")} className="shrink-0 text-xs font-semibold text-[#2E3192] underline">Change advert</button>
             </div>
           ) : null}
           {isAccountMode && hasActiveMembership ? (
@@ -138,6 +151,15 @@ const PricingPage = () => {
             </div>
           ) : null}
         </motion.div>
+
+        {!isAccountMode && !adId ? (
+          <div id="choose-advert" className="mx-auto mb-14 max-w-5xl scroll-mt-24 rounded-3xl border border-[#DDE4FF] bg-white p-5 shadow-sm sm:p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#2E3192]/70">Step 1</p>
+            <h2 className="mt-1 text-xl font-bold text-[#1A1D64]">Choose the advert you want to boost</h2>
+            <p className="mb-4 mt-1 text-sm text-slate-500">Then pick a boost plan below and pay. Only approved adverts can be boosted.</p>
+            <BoostAdvertPicker />
+          </div>
+        ) : null}
 
         {plansLoading ? (
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -163,7 +185,7 @@ const PricingPage = () => {
                   features={features}
                   popular={isPopular}
                   current={isCurrent}
-                  buttonLabel={isAccountMode ? "Choose seller plan" : "Choose boost plan"}
+                  buttonLabel={isAccountMode ? "Choose seller plan" : adId ? "Choose boost plan" : "Choose an advert first"}
                   currentLabel="Current seller plan"
                   disabled={isAccountMode && (isCurrent || hasActiveMembership)}
                   helperText={isAccountMode ? "Account-level seller subscription. Advert boosts are purchased separately." : "This plan applies only to the advert you selected."}

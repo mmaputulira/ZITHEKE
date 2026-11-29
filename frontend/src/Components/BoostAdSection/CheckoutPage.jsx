@@ -25,6 +25,7 @@ import useMembershipAccess from "../../hooks/useMembershipAccess.js";
 import airtelLogo from "../../assets/payments/airtel-money.jpg";
 import nationalBankLogo from "../../assets/payments/national-bank-lockup.png";
 import PaymentBrandMark from "./PaymentBrandMark.jsx";
+import { trackCheckoutStart, trackPaymentMethod, trackPurchase } from "../../utils/analytics.js";
 
 const getDisplayPlanPrice = (plan) => formatAmount(plan?.price || 0);
 
@@ -93,6 +94,11 @@ const CheckoutPage = () => {
     return () => { mounted = false; };
   }, [planSlug, adId, isAccountMode]);
 
+  useEffect(() => {
+    if (plan?._id) trackCheckoutStart({ plan, scope: subscriptionScope, adId: isAccountMode ? null : adId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan?._id]);
+
   const createIdempotencyKey = () => {
     if (typeof crypto !== "undefined" && crypto.randomUUID) {
       return `nepg-${plan?._id || "plan"}-${crypto.randomUUID()}`;
@@ -104,6 +110,7 @@ const CheckoutPage = () => {
     if (!plan?._id || nepgLoading) return;
     try {
       setSelectedMethod("nepg");
+      trackPaymentMethod({ plan, scope: subscriptionScope, method: "nepg_card" });
       setNepgError("");
       setNepgLoading(true);
       const subscription = await createSubscriptionIntent(
@@ -211,8 +218,8 @@ const CheckoutPage = () => {
           <>
             <div className={`mt-7 grid gap-5 ${nepgEnabled ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
               {nepgEnabled ? <PaymentCard selected={selectedMethod === "nepg"} brandLabel="NEPG" title="NEPG" description="Pay through the National Electronic Payment Gateway. You will be redirected to the secure hosted payment page, then returned to Zitheke for confirmation." icon={CreditCard} button={nepgLoading ? "Connecting to NEPG..." : "Pay with NEPG"} disabled={nepgLoading} onClick={handleNepgPayment} /> : null}
-              <PaymentCard selected={selectedMethod === "airtel"} logo={airtelLogo} title="Airtel Money" description="Pay instantly from your Airtel Money wallet. Zitheke will confirm your payment automatically." icon={Smartphone} button="Pay with Airtel Money" onClick={() => { setSelectedMethod("airtel"); setNepgError(""); setAirtelOpen(true); }} />
-              <PaymentCard selected={selectedMethod === "bank"} logo={nationalBankLogo} title="National Bank" description="Transfer or deposit into the National Bank account, then upload your Proof of Payment for review." icon={Landmark} button="Pay via National Bank" onClick={() => { setSelectedMethod("bank"); setNepgError(""); }} />
+              <PaymentCard selected={selectedMethod === "airtel"} logo={airtelLogo} title="Airtel Money" description="Pay instantly from your Airtel Money wallet. Zitheke will confirm your payment automatically." icon={Smartphone} button="Pay with Airtel Money" onClick={() => { setSelectedMethod("airtel"); setNepgError(""); setAirtelOpen(true); trackPaymentMethod({ plan, scope: subscriptionScope, method: "airtel_money" }); }} />
+              <PaymentCard selected={selectedMethod === "bank"} logo={nationalBankLogo} title="National Bank" description="Transfer or deposit into the National Bank account, then upload your Proof of Payment for review." icon={Landmark} button="Pay via National Bank" onClick={() => { setSelectedMethod("bank"); setNepgError(""); trackPaymentMethod({ plan, scope: subscriptionScope, method: "national_bank" }); }} />
             </div>
             {nepgError ? <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{nepgError}</div> : null}
           </>
@@ -244,7 +251,10 @@ const CheckoutPage = () => {
           adId={adId}
           ad={ad}
           scope={subscriptionScope}
-          onSuccess={async () => { await refreshAccess(); }}
+          onSuccess={async (result) => {
+            trackPurchase({ plan, scope: subscriptionScope, adId: isAccountMode ? null : adId, transactionId: result?.payment?._id || result?.payment?.paymentReference, method: "airtel_money" });
+            await refreshAccess();
+          }}
         />
       ) : null}
     </section>

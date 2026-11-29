@@ -22,6 +22,8 @@ import {
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 import useMembershipAccess from "../../hooks/useMembershipAccess.js";
+import BoostAdvertPicker from "../BoostAdSection/BoostAdvertPicker.jsx";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog.jsx";
 
 const Stat = ({ icon: Icon, label, value, hint, onClick }) => (
   <button
@@ -89,6 +91,7 @@ const MyMarketplace = () => {
   const [summary, setSummary] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [boostPickerOpen, setBoostPickerOpen] = useState(false);
 
   useEffect(() => {
     Promise.all([api.get("/marketplace/summary"), api.get("/marketplace/analytics")])
@@ -210,7 +213,7 @@ const MyMarketplace = () => {
               description="Increase visibility for one specific product or service listing for the selected boost period."
               accent="bg-[#2E3192]/15"
               actionLabel={activeBoosts.length ? "Boost Another Ad" : "Choose an Advert to Boost"}
-              onAction={() => navigate("/dashboard/my-ads")}
+              onAction={() => setBoostPickerOpen(true)}
             >
               <div className="rounded-2xl border border-[#E4E8FF] bg-[#F8F9FF] p-4">
                 <div className="flex items-center justify-between gap-4">
@@ -300,6 +303,16 @@ const MyMarketplace = () => {
           </>
         )}
       </div>
+
+      <Dialog open={boostPickerOpen} onOpenChange={setBoostPickerOpen}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto rounded-3xl bg-white">
+          <DialogHeader>
+            <DialogTitle className="text-[#1A1D64]">Choose the advert to boost</DialogTitle>
+            <p className="text-sm text-slate-500">Tap Boost on an approved advert, then pick a boost plan and pay. The boost applies only to that advert.</p>
+          </DialogHeader>
+          <BoostAdvertPicker compact onPicked={() => setBoostPickerOpen(false)} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

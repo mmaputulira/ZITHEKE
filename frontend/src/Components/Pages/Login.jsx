@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { trackEvent } from "../../utils/analytics.js";
 import {
   signInWithPopup,
   GoogleAuthProvider,
@@ -83,7 +84,8 @@ const Login = ({ accountType = "merchant" }) => {
     return () => clearInterval(timer);
   }, [forgotResendSeconds]);
 
-  const storeAuth = (data) => {
+  const storeAuth = (data, method = "email") => {
+    trackEvent("login", { method });
     if (data?.token) {
       localStorage.setItem("token", data.token);
     }
@@ -237,7 +239,7 @@ const Login = ({ accountType = "merchant" }) => {
         throw new Error(data?.message || "Google login failed");
       }
 
-      storeAuth(data);
+      storeAuth(data, "google");
       navigate(destination);
     } catch (err) {
       setError(err.message || "Google login failed");

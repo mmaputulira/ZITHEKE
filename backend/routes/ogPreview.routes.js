@@ -19,7 +19,7 @@ const API_BASE_URL =
   process.env.API_BASE_URL ||
   "https://api.zitheke.com";
 
-const OG_FALLBACK_IMAGE = `${FRONTEND_BASE_URL}/logo.png`;
+const OG_FALLBACK_IMAGE = `${FRONTEND_BASE_URL}/icons/icon-512.png`;
 
 /*
 |--------------------------------------------------------------------------

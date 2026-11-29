@@ -1,6 +1,5 @@
 // src/pages/Dashboard/Profile.jsx
 import React, { useEffect, useState } from "react";
-import Sidebar from "../../Components/Sidebar/Sidebar.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { updateProfile } from "firebase/auth";
 import { auth } from "../../firebase.js";
@@ -226,14 +225,13 @@ const handleSave = async () => {
   ).toLocaleDateString();
 
   return (
-    <div className="flex bg-[#F4F6FF] min-h-screen font-[Poppins] text-gray-800">
-      <Sidebar />
+    <div className="flex min-h-full rounded-3xl bg-[#F4F6FF] font-[Poppins] text-gray-800">
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="flex-1 flex justify-center items-center lg:ml-64 p-6 md:p-10"
+        className="flex-1 flex justify-center items-center p-2 sm:p-6 md:p-10"
       >
         <Card className="w-full max-w-3xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 p-8">
           {mergeNotice && (

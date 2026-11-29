@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
  import { useAuth } from "../../context/AuthContext.jsx";
+import { trackEvent } from "../../utils/analytics.js";
 import api from "../../api/axios";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
@@ -693,6 +694,7 @@ Furniture: [
 
     try {
       await api.post("/ads/create", formData);
+      trackEvent("create_ad", { item_category: formData.get("category") || "" });
       localStorage.removeItem(CREATE_AD_DRAFT_KEY);
       
 

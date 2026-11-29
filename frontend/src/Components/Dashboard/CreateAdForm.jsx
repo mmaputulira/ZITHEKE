@@ -359,7 +359,7 @@ const CreateAdForm = ({
     Object.keys(fallbackCategoryMap).length === 0;
 
   return (
-    <div className="flex-1 lg:ml-64 min-h-screen bg-[#F9FAFB] px-4 sm:px-6 md:px-10 py-8">
+    <div className="flex-1 min-h-full rounded-3xl bg-[#F9FAFB] px-4 sm:px-6 md:px-10 py-8">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}

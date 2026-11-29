@@ -180,8 +180,8 @@ const Settings = () => {
   const hasGoogle = providers.includes("google");
 
   return (
-    <div className="min-h-screen bg-[#F4F6FF] font-[Poppins]">
-      <div className="max-w-5xl mx-auto space-y-6 px-4 py-8 lg:ml-64">
+    <div className="min-h-full rounded-3xl bg-[#F4F6FF] font-[Poppins]">
+      <div className="max-w-5xl mx-auto space-y-6 px-1 py-4 sm:px-4 sm:py-8">
       <div>
         <h1 className="text-2xl font-bold text-[#2E3192]">Settings</h1>
         <p className="text-sm text-gray-500">

@@ -1,7 +1,7 @@
 import { reviewMerchant } from "../Controllers/accountController.js";
 import { listAdminOrders } from "../Controllers/orderController.js";
 import express from "express";
-import { getAdminFooter, updateAdminFooter } from "../Controllers/siteContentController.js";
+import { getAdminFooter, updateAdminFooter, listAdminPages, updateAdminPage } from "../Controllers/siteContentController.js";
 import { requireAdminRoles } from "../middlewares/requireAdminRoles.js";
 import {
   getOperationsDashboard,
@@ -56,6 +56,8 @@ router.get("/ops/support", requireAdminRoles("support","admin","marketplace","mo
 
 router.get("/site/footer", requireAdminRoles("marketplace", "content"), getAdminFooter);
 router.put("/site/footer", requireAdminRoles("marketplace", "content"), updateAdminFooter);
+router.get("/site/pages", requireAdminRoles("marketplace", "content"), listAdminPages);
+router.put("/site/pages/:slug", requireAdminRoles("marketplace", "content"), updateAdminPage);
 
 router.get("/ops/me/profile", requireAdminRoles(), getOwnAdminProfile);
 router.patch("/ops/me/profile", requireAdminRoles(), updateOwnAdminProfile);

@@ -40,6 +40,7 @@ import RiskFlags from "./Components/Dashboard/RiskFlags.jsx";
 import NotificationsCentre from "./Components/Dashboard/NotificationsCentre.jsx";
 import AdminAccess from "./Components/Dashboard/AdminAccess.jsx";
 import WebsiteFooter from "./Components/Dashboard/WebsiteFooter.jsx";
+import WebsitePages from "./Components/Dashboard/WebsitePages.jsx";
 import SupportCentre from "./Components/Dashboard/SupportCentre.jsx";
 
 
@@ -78,6 +79,7 @@ const AdminLayout = () => {
           <Route path="audit-log" element={<AdminPageGuard page="audit-log"><AuditLog /></AdminPageGuard>} />
           <Route path="system-health" element={<AdminPageGuard page="system-health"><SystemHealth /></AdminPageGuard>} />
           <Route path="website-footer" element={<AdminPageGuard page="website-footer"><WebsiteFooter /></AdminPageGuard>} />
+          <Route path="website-pages" element={<AdminPageGuard page="website-pages"><WebsitePages /></AdminPageGuard>} />
           <Route path="admin-access" element={<AdminPageGuard page="admin-access"><AdminAccess /></AdminPageGuard>} />
           <Route path="category-insight" element={<AdminPageGuard page="category-insight"><CategoryInsight /></AdminPageGuard>} />
           <Route path="user-growth" element={<AdminPageGuard page="user-growth"><UserGrowth /></AdminPageGuard>} />
