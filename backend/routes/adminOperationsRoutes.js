@@ -3,6 +3,11 @@ import { listAdminOrders } from "../Controllers/orderController.js";
 import express from "express";
 import { getAdminFooter, updateAdminFooter, listAdminPages, updateAdminPage } from "../Controllers/siteContentController.js";
 import { requireAdminRoles } from "../middlewares/requireAdminRoles.js";
+import { singleImageUpload } from "../middlewares/localUpload.js";
+import {
+  getAdminRanking, updateAdminRanking, previewAdminRanking, getRevenueModelReport,
+  listAdminDeals, createAdminDeal, updateAdminDeal, deleteAdminDeal, uploadDealImage, searchDealAdverts,
+} from "../Controllers/promotionController.js";
 import {
   getOperationsDashboard,
   getReconciliation,
@@ -58,6 +63,19 @@ router.get("/site/footer", requireAdminRoles("marketplace", "content"), getAdmin
 router.put("/site/footer", requireAdminRoles("marketplace", "content"), updateAdminFooter);
 router.get("/site/pages", requireAdminRoles("marketplace", "content"), listAdminPages);
 router.put("/site/pages/:slug", requireAdminRoles("marketplace", "content"), updateAdminPage);
+// Promotional ranking (revenue model spec section 5)
+router.get("/promotion/ranking", requireAdminRoles("marketplace", "finance", "reporting"), getAdminRanking);
+router.put("/promotion/ranking", requireAdminRoles("marketplace"), updateAdminRanking);
+router.get("/promotion/ranking/preview", requireAdminRoles("marketplace", "finance", "reporting"), previewAdminRanking);
+// Revenue and seller performance report (section 7)
+router.get("/promotion/revenue-report", requireAdminRoles("finance", "reporting"), getRevenueModelReport);
+// Weekly deals
+router.get("/site/deals", requireAdminRoles("marketplace", "content"), listAdminDeals);
+router.get("/site/deals/adverts", requireAdminRoles("marketplace", "content"), searchDealAdverts);
+router.post("/site/deals/image", requireAdminRoles("marketplace", "content"), singleImageUpload, uploadDealImage);
+router.post("/site/deals", requireAdminRoles("marketplace", "content"), createAdminDeal);
+router.put("/site/deals/:id", requireAdminRoles("marketplace", "content"), updateAdminDeal);
+router.delete("/site/deals/:id", requireAdminRoles("marketplace", "content"), deleteAdminDeal);
 
 router.get("/ops/me/profile", requireAdminRoles(), getOwnAdminProfile);
 router.patch("/ops/me/profile", requireAdminRoles(), updateOwnAdminProfile);

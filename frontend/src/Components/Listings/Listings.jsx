@@ -152,7 +152,7 @@ const Listings = () => {
                       }
                       className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                     />
-                    {ad.featured && (
+                    {(ad.promotion ? ad.promotion.isBoosted : ad.featured) && (
                       <span className="absolute top-3 left-3 px-2.5 py-1 text-[11px] rounded-full font-bold bg-[#F9B233] text-[#1A1D64]">
                         Boosted Ad
                       </span>

@@ -1,8 +1,9 @@
 import express from "express";
-import { getPublicSellerAds, getSellerDirectory } from "../Controllers/publicSellerController.js";
+import { getPublicSellerAds, getPublicSellerBadge, getSellerDirectory } from "../Controllers/publicSellerController.js";
 
 const router = express.Router();
 router.get("/", getSellerDirectory);
+router.get("/:sellerId/badge", getPublicSellerBadge);
 
 /* =====================================================
    🌍 PUBLIC SELLER ROUTES

@@ -69,6 +69,9 @@ const subscriptionSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Why a service ended early, e.g. "upgraded" when a higher boost package replaced it.
+    endedReason: { type: String, default: "", maxlength: 40 },
+    replacedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Subscription", default: null },
     performanceSnapshot: {
       viewsAtStart: { type: Number, default: null },
       savesAtStart: { type: Number, default: null },

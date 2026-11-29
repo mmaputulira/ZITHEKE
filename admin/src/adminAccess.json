@@ -173,6 +173,9 @@
     "user-growth": "dashboard.read",
     "settings": "settings.own",
     "website-footer": "site.read",
-    "website-pages": "site.read"
+    "website-pages": "site.read",
+    "weekly-deals": "site.read",
+    "promotion-ranking": "plans.read",
+    "revenue-model": "finance.read"
   }
 }

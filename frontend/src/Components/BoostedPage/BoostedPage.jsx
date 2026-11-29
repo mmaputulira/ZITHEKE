@@ -39,7 +39,7 @@ const BoostedPage = () => {
     const fetchBoostedAds = async () => {
       try {
         setLoading(true);
-        const res = await fetch("/api/ads/promo?limit=20");
+        const res = await fetch("/api/ads/promo?limit=20&placement=any");
         const data = await res.json();
         if (!mounted) return;
         setAds(Array.isArray(data?.ads) ? data.ads : []);

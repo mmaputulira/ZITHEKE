@@ -42,6 +42,9 @@ import AdminAccess from "./Components/Dashboard/AdminAccess.jsx";
 import WebsiteFooter from "./Components/Dashboard/WebsiteFooter.jsx";
 import WebsitePages from "./Components/Dashboard/WebsitePages.jsx";
 import SupportCentre from "./Components/Dashboard/SupportCentre.jsx";
+import PromotionRanking from "./Components/Dashboard/PromotionRanking.jsx";
+import RevenueByService from "./Components/Dashboard/RevenueByService.jsx";
+import WeeklyDeals from "./Components/Dashboard/WeeklyDeals.jsx";
 
 
 
@@ -73,6 +76,9 @@ const AdminLayout = () => {
           <Route path="payment-verification" element={<AdminPageGuard page="payment-verification"><PaymentVerification /></AdminPageGuard>} />
           <Route path="reconciliation" element={<AdminPageGuard page="reconciliation"><Reconciliation /></AdminPageGuard>} />
           <Route path="plans-pricing" element={<AdminPageGuard page="plans-pricing"><PlansPricing /></AdminPageGuard>} />
+          <Route path="promotion-ranking" element={<AdminPageGuard page="promotion-ranking"><PromotionRanking /></AdminPageGuard>} />
+          <Route path="revenue-model" element={<AdminPageGuard page="revenue-model"><RevenueByService /></AdminPageGuard>} />
+          <Route path="weekly-deals" element={<AdminPageGuard page="weekly-deals"><WeeklyDeals /></AdminPageGuard>} />
           <Route path="support" element={<AdminPageGuard page="support"><SupportCentre /></AdminPageGuard>} />
           <Route path="risk-flags" element={<AdminPageGuard page="risk-flags"><RiskFlags /></AdminPageGuard>} />
           <Route path="notifications" element={<AdminPageGuard page="notifications"><NotificationsCentre /></AdminPageGuard>} />

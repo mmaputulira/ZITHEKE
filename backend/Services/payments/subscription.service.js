@@ -7,6 +7,8 @@ import Ad from "../../models/Ad.js";
 import { SUBSCRIPTION_STATUSES } from "../../constants/subscriptionStatuses.js";
 import { MEMBERSHIP_PLANS } from "../../constants/membershipPlans.js";
 import { createSubscriptionReference } from "../../utils/paymentReferences.js";
+import { PLAN_KINDS, planKindOf } from "../../constants/planKinds.js";
+import { invalidateRankingCache } from "../promotionRanking.service.js";
 
 const SUBSCRIPTION_SCOPES = Object.freeze({
   AD_BOOST: "ad_boost",
@@ -82,6 +84,14 @@ const createPendingSubscription = async ({
     throw createError(409, "FREE plan does not require a payment");
   }
 
+  // The two services are sold from separate package lists.
+  if (normalizedScope === SUBSCRIPTION_SCOPES.SELLER_MEMBERSHIP && planKindOf(plan) === PLAN_KINDS.BOOST) {
+    throw createError(409, "This is an advert boost package. Choose a seller subscription plan to upgrade your account.");
+  }
+  if (normalizedScope === SUBSCRIPTION_SCOPES.AD_BOOST && planKindOf(plan) !== PLAN_KINDS.BOOST) {
+    throw createError(409, "This is a seller subscription plan. Choose a boost package to promote this advert.");
+  }
+
   if (normalizedScope === SUBSCRIPTION_SCOPES.SELLER_MEMBERSHIP) {
     const activeMembership = await Subscription.findOne({
       userId: user._id,
@@ -145,8 +155,14 @@ const createPendingSubscription = async ({
     .populate("paymentId")
     .populate("adId");
 
-  if (activeBoost) {
-    throw createError(409, "This advert already has an active boost");
+  // A running boost can only be replaced by a higher package (an upgrade).
+  if (activeBoost && Number(plan.priorityLevel || 0) <= Number(activeBoost.planId?.priorityLevel || 0)) {
+    throw createError(
+      409,
+      `This advert already has an active ${activeBoost.planId?.name || "boost"} until ${
+        activeBoost.endDate ? new Date(activeBoost.endDate).toLocaleDateString("en-GB") : "its end date"
+      }. Choose a higher package to upgrade it.`
+    );
   }
 
   const pendingBoost = await Subscription.findOne({
@@ -267,6 +283,7 @@ const activateSubscriptionForVerifiedPayment = async ({
     sub.autoDowngraded = false;
     sub.paymentId = paymentId;
     await sub.save(session ? { session } : undefined);
+    invalidateRankingCache();
     return hydrateSubscription(sub._id, session);
   }
 
@@ -286,11 +303,23 @@ const activateSubscriptionForVerifiedPayment = async ({
     scope: SUBSCRIPTION_SCOPES.AD_BOOST,
     status: SUBSCRIPTION_STATUSES.ACTIVE,
     _id: { $ne: sub._id },
-  });
+  }).populate("planId");
   if (session) conflictQuery.session(session);
-  if (await conflictQuery) {
-    throw createError(409, "This advert already has another active boost");
+  const runningBoost = await conflictQuery;
+  let carriedOverMs = 0;
+  if (runningBoost) {
+    // Upgrade: a higher package replaces the running one and keeps its unused time.
+    if (Number(sub.planId.priorityLevel || 0) <= Number(runningBoost.planId?.priorityLevel || 0)) {
+      throw createError(409, "This advert already has another active boost");
+    }
+    carriedOverMs = Math.max(0, new Date(runningBoost.endDate || now).getTime() - now.getTime());
+    runningBoost.status = SUBSCRIPTION_STATUSES.CANCELLED;
+    runningBoost.expiredAt = now;
+    runningBoost.endedReason = "upgraded";
+    runningBoost.replacedBy = sub._id;
+    await runningBoost.save(session ? { session } : undefined);
   }
+  const boostEndDate = new Date(endDate.getTime() + carriedOverMs);
 
   if (!sub.subscriptionReference) {
     sub.subscriptionReference = createSubscriptionReference(sub.planId.slug);
@@ -298,7 +327,7 @@ const activateSubscriptionForVerifiedPayment = async ({
   sub.status = SUBSCRIPTION_STATUSES.ACTIVE;
   sub.startDate = sub.startDate || now;
   sub.activatedAt = sub.activatedAt || now;
-  sub.endDate = endDate;
+  sub.endDate = boostEndDate;
   sub.expiredAt = null;
   sub.autoDowngraded = false;
   sub.paymentId = paymentId;
@@ -316,7 +345,12 @@ const activateSubscriptionForVerifiedPayment = async ({
     boostSubscriptionId: sub._id,
     boostPaymentId: paymentId,
     boostStartDate: sub.startDate,
-    boostEndDate: endDate,
+    boostEndDate,
+    // Ranking reads these: the package bought for this advert only.
+    boostPriority: Number(sub.planId.priorityLevel || 0),
+    boostAmount: Number(sub.planId.price || 0),
+    boostPlacements: Array.isArray(sub.planId.placements) && sub.planId.placements.length ? sub.planId.placements : ["category", "search"],
+    boostPackageName: sub.planId.name || "",
   };
   const adQuery = Ad.findOneAndUpdate(
     { _id: sub.adId._id || sub.adId },
@@ -327,6 +361,7 @@ const activateSubscriptionForVerifiedPayment = async ({
   const updatedAd = await adQuery;
   if (!updatedAd) throw createError(409, "The linked advert is no longer available");
 
+  invalidateRankingCache();
   return hydrateSubscription(sub._id, session);
 };
 

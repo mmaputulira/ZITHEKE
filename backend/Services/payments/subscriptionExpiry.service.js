@@ -4,6 +4,7 @@ import SubscriptionEvent from "../../models/SubscriptionEvent.js";
 import Ad from "../../models/Ad.js";
 import User from "../../models/User.js";
 import { SUBSCRIPTION_STATUSES } from "../../constants/subscriptionStatuses.js";
+import { invalidateRankingCache } from "../promotionRanking.service.js";
 
 const buildEventPayload = ({
   subscription,
@@ -121,7 +122,7 @@ const expireSubscriptionSafely = async ({
       const featureRemoval = freshSubscription.adId
         ? await Ad.updateOne(
             { _id: freshSubscription.adId, ownerUid: user.uid, boostSubscriptionId: freshSubscription._id },
-            { $set: { featured: false, boostSubscriptionId: null, boostPaymentId: null, boostStartDate: null, boostEndDate: null } },
+            { $set: { featured: false, boostSubscriptionId: null, boostPaymentId: null, boostStartDate: null, boostEndDate: null, boostPriority: 0, boostAmount: 0, boostPackageName: "" }, $unset: { boostPlacements: "" } },
             { session }
           )
         : { modifiedCount: 0 };
@@ -194,6 +195,7 @@ const runExpirySync = async ({
     }
   }
 
+  if (summary.expiredCount) invalidateRankingCache();
   return summary;
 };
 

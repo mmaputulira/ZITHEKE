@@ -26,3 +26,14 @@ export const saveWebsiteFooter = (footer) => adminApi.put("/site/footer",{footer
 export const getWebsitePages = () => adminApi.get("/site/pages").then(r=>r.data);
 export const saveWebsitePage = (slug, page) => adminApi.put(`/site/pages/${slug}`,{page}).then(r=>r.data);
 export const restoreWebsitePage = (slug) => adminApi.put(`/site/pages/${slug}`,{restoreOriginal:true}).then(r=>r.data);
+// Revenue model: promotional ranking, revenue by service, weekly deals
+export const getRankingSettings = () => adminApi.get("/promotion/ranking").then(r=>r.data);
+export const saveRankingSettings = (settings) => adminApi.put("/promotion/ranking",{settings}).then(r=>r.data);
+export const previewRanking = (params={}) => adminApi.get("/promotion/ranking/preview",{params}).then(r=>r.data?.ads || []);
+export const getRevenueModelReport = (params={}) => adminApi.get("/promotion/revenue-report",{params}).then(r=>r.data?.report);
+export const listDeals = () => adminApi.get("/site/deals").then(r=>r.data?.deals || []);
+export const searchDealAdverts = (q="") => adminApi.get("/site/deals/adverts",{params:{q}}).then(r=>r.data?.ads || []);
+export const uploadDealImage = (file) => { const body=new FormData(); body.append("image",file); return adminApi.post("/site/deals/image",body).then(r=>r.data?.image || ""); };
+export const createDeal = (deal) => adminApi.post("/site/deals",deal).then(r=>r.data);
+export const updateDeal = (id,deal) => adminApi.put(`/site/deals/${id}`,deal).then(r=>r.data);
+export const deleteDeal = (id) => adminApi.delete(`/site/deals/${id}`).then(r=>r.data);

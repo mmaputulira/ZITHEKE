@@ -29,7 +29,9 @@ export const permissionForRequest=req=>{
   if(/^\/(?:ops\/)?users(?:\/|$)/.test(url))return read?"accounts.read":"accounts.write";
   if(/^\/ops\/ads\/bulk$/.test(url))return "ads.moderate";
   if(/^\/ads(?:\/|$)/.test(url))return read?"ads.read":/\/(approve|reject)$/.test(url)?"ads.moderate":"ads.write";
-  if(/^\/site\/(?:footer|pages(?:\/[a-z-]+)?)$/.test(url))return read?"site.read":"site.write";
+  if(/^\/site\/(?:footer|pages(?:\/[a-z-]+)?|deals(?:\/[^/]+)?)$/.test(url))return read?"site.read":"site.write";
+  if(/^\/promotion\/ranking(?:\/preview)?$/.test(url))return read?"plans.read":"plans.write";
+  if(/^\/promotion\/revenue-report$/.test(url))return read?"finance.read":null;
   if(/^\/categories(?:\/|$)/.test(url))return read?"categories.read":"categories.write";
   if(/^\/reports(?:\/|$)/.test(url))return read?"reports.read":/\/delete-ad$/.test(url)?"ads.moderate":"reports.write";
   if(/^\/(?:conversations|messages)(?:\/|$)/.test(url))return read?"messages.read":"messages.write";
