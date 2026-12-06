@@ -1,25 +1,23 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Tag, Clock, MapPin } from "lucide-react";
-import { formatPrice } from "../../utils/formatPrice.js";
+import { Clock, MapPin, Store } from "lucide-react";
+import DealPrice from "../Common/DealPrice.jsx";
 import { handleImageFallback, toMedium } from "../../utils/imageVariants.js";
 
 /*
- * Weekly deals on the homepage (revenue model spec, section 6). Management adds,
- * edits and ends deals in Admin > Weekly Deals; a deal disappears on its own once
- * its end date passes. The section hides itself when there is no running deal.
+ * Weekly Deals on the homepage. Each deal is an existing advert shown with its
+ * own picture (not a copy), the original price struck through, the deal price,
+ * the % off and the saving. Deals disappear on their own when they end.
  */
 const timeLeft = (endsAt) => {
   const ms = new Date(endsAt).getTime() - Date.now();
   if (!Number.isFinite(ms) || ms <= 0) return "";
   const days = Math.floor(ms / 86_400_000);
-  if (days >= 1) return `${days} day${days === 1 ? "" : "s"} left`;
+  if (days >= 1) return `Ends in ${days} day${days === 1 ? "" : "s"}`;
   const hours = Math.max(1, Math.floor(ms / 3_600_000));
-  return `${hours} hour${hours === 1 ? "" : "s"} left`;
+  return `Ends in ${hours} hour${hours === 1 ? "" : "s"}`;
 };
-
-const isInternal = (link) => typeof link === "string" && link.startsWith("/");
 
 const WeeklyDeals = () => {
   const [deals, setDeals] = useState([]);
@@ -42,8 +40,14 @@ const WeeklyDeals = () => {
 
   const open = (deal) => {
     if (!deal.link) return;
-    if (isInternal(deal.link)) navigate(deal.link);
-    else window.open(deal.link, "_blank", "noopener,noreferrer");
+    // Same-site links open in this tab, so the advert page's "Back" returns here.
+    let path = deal.link;
+    try {
+      const url = new URL(deal.link, window.location.origin);
+      if (url.origin === window.location.origin) path = `${url.pathname}${url.search}`;
+      else return window.open(url.href, "_blank", "noopener,noreferrer");
+    } catch { /* relative path */ }
+    navigate(path, { state: { from: "/", fromLabel: "Weekly Deals" } });
   };
 
   return (
@@ -56,7 +60,6 @@ const WeeklyDeals = () => {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {deals.map((deal) => {
             const left = timeLeft(deal.endsAt);
-            const showOriginal = deal.originalPrice && deal.dealPrice && Number(deal.originalPrice) > Number(deal.dealPrice);
             return (
               <button
                 key={deal._id}
@@ -68,29 +71,27 @@ const WeeklyDeals = () => {
                 <div className="relative aspect-[4/3] bg-[#EEF1FF]">
                   {deal.image ? (
                     <img
-                      src={toMedium(deal.image) || deal.image}
+                      src={toMedium(deal.image)}
                       alt={deal.title}
                       loading="lazy"
                       onError={(event) => handleImageFallback(event, deal.image, "medium")}
                       className="h-full w-full object-cover"
                     />
                   ) : null}
-                  {deal.badge ? (
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#F9B233] px-2.5 py-1 text-[11px] font-bold text-[#1A1D64]">
-                      <Tag size={12} /> {deal.badge}
+                  {deal.discountPercent ? (
+                    <span className="absolute right-3 top-3 rounded-lg bg-[#E63946] px-2.5 py-1 text-xs font-black text-white shadow">
+                      {deal.discountPercent}% OFF
                     </span>
                   ) : null}
                 </div>
                 <div className="p-4">
                   <p className="line-clamp-2 font-bold text-[#1A1D64]">{deal.title}</p>
                   {deal.description ? <p className="mt-1 line-clamp-2 text-sm text-slate-500">{deal.description}</p> : null}
-                  <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                    {deal.dealPrice ? <span className="price-tag text-lg font-black text-[#2E3192]">{formatPrice(deal.dealPrice)}</span> : null}
-                    {showOriginal ? <span className="text-sm text-slate-400 line-through">{formatPrice(deal.originalPrice)}</span> : null}
-                  </div>
+                  <DealPrice deal={deal} className="mt-2" />
                   <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                     {left ? <span className="inline-flex items-center gap-1 font-semibold text-[#7A5600]"><Clock size={12} /> {left}</span> : null}
                     {deal.city ? <span className="inline-flex items-center gap-1"><MapPin size={12} /> {deal.city}</span> : null}
+                    {deal.sellerName ? <span className="inline-flex items-center gap-1"><Store size={12} /> {deal.sellerName}</span> : null}
                   </div>
                 </div>
               </button>

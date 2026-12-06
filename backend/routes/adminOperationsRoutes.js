@@ -3,10 +3,9 @@ import { listAdminOrders } from "../Controllers/orderController.js";
 import express from "express";
 import { getAdminFooter, updateAdminFooter, listAdminPages, updateAdminPage } from "../Controllers/siteContentController.js";
 import { requireAdminRoles } from "../middlewares/requireAdminRoles.js";
-import { singleImageUpload } from "../middlewares/localUpload.js";
 import {
   getAdminRanking, updateAdminRanking, previewAdminRanking, getRevenueModelReport,
-  listAdminDeals, createAdminDeal, updateAdminDeal, deleteAdminDeal, uploadDealImage, searchDealAdverts,
+  listAdminDeals, createAdminDeal, updateAdminDeal, setAdminDealActive, deleteAdminDeal, searchDealAdverts,
 } from "../Controllers/promotionController.js";
 import {
   getOperationsDashboard,
@@ -72,9 +71,9 @@ router.get("/promotion/revenue-report", requireAdminRoles("finance", "reporting"
 // Weekly deals
 router.get("/site/deals", requireAdminRoles("marketplace", "content"), listAdminDeals);
 router.get("/site/deals/adverts", requireAdminRoles("marketplace", "content"), searchDealAdverts);
-router.post("/site/deals/image", requireAdminRoles("marketplace", "content"), singleImageUpload, uploadDealImage);
 router.post("/site/deals", requireAdminRoles("marketplace", "content"), createAdminDeal);
 router.put("/site/deals/:id", requireAdminRoles("marketplace", "content"), updateAdminDeal);
+router.patch("/site/deals/:id/active", requireAdminRoles("marketplace", "content"), setAdminDealActive);
 router.delete("/site/deals/:id", requireAdminRoles("marketplace", "content"), deleteAdminDeal);
 
 router.get("/ops/me/profile", requireAdminRoles(), getOwnAdminProfile);

@@ -14,10 +14,28 @@ const getApiBaseUrl = () => {
   return "https://api.zitheke.com";
 };
 
+// Upload addresses saved with a server-internal host (localhost, 127.0.0.1) or
+// over plain http cannot be loaded by visitors on https. They are re-pointed to
+// the public API host, so existing pictures show without being uploaded again.
+const INTERNAL_HOST = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i;
+const repairUploadUrl = (absoluteUrl) => {
+  try {
+    const url = new URL(absoluteUrl);
+    if (!url.pathname.startsWith("/uploads/")) return absoluteUrl;
+    const pageIsHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+    if (INTERNAL_HOST.test(url.hostname) || (pageIsHttps && url.protocol === "http:")) {
+      return `${getApiBaseUrl()}${url.pathname}`;
+    }
+    return absoluteUrl;
+  } catch {
+    return absoluteUrl;
+  }
+};
+
 const toAbsoluteUploadUrl = (url) => {
   const normalized = String(url || "");
   if (!normalized) return "";
-  if (/^https?:\/\//i.test(normalized)) return normalized;
+  if (/^https?:\/\//i.test(normalized)) return repairUploadUrl(normalized);
   if (!normalized.startsWith("/uploads/")) return normalized;
   return `${getApiBaseUrl()}${normalized}`;
 };

@@ -15,6 +15,7 @@ import Message from "../models/Message.js";
 import { EmailService } from "../Services/email.service.js";
 import { normalizeMalawiPhone, isValidMalawiPhone } from "../utils/phone.js";
 import { optimizeImageFile } from "../utils/optimizeImage.js";
+import { currentDealPricing } from "../Services/weeklyDeals.service.js";
 import {
   isLocalUploadUrl,
   localAbsolutePathFromUrl,
@@ -609,8 +610,11 @@ export const getPromoAds = async (req, res) => {
     const filters = {
       status: "Approved",
       ownerUid:{ $in:await activeMerchantUids() },
+      // A paid boost that is activated and still within its period. Adverts are
+      // only "featured" by an activated, verified boost payment.
       featured: true,
-      $or: [{ boostEndDate: null }, { boostEndDate: { $gt: now } }],
+      boostEndDate: { $gt: now },
+      reservedOrderId: null,
       ...(placement === "homepage" ? { $and: [{ $or: [{ boostPlacements: { $exists: false } }, { boostPlacements: null }, { boostPlacements: "homepage" }] }] } : {}),
     };
 
@@ -623,7 +627,7 @@ export const getPromoAds = async (req, res) => {
       match: filters,
       placement,
       limit: normalizedLimit,
-      project: { _id: 1, title: 1, price: 1, images: 1, condition: 1, category: 1, city: 1, location: 1, ownerName: 1, ownerUid: 1, negotiable: 1, featured: 1, boostEndDate: 1, createdAt: 1 },
+      project: { _id: 1, title: 1, description: 1, price: 1, images: 1, condition: 1, category: 1, city: 1, location: 1, ownerName: 1, ownerUid: 1, negotiable: 1, featured: 1, boostEndDate: 1, boostPackageName: 1, views: 1, createdAt: 1 },
     });
 
 
@@ -1163,6 +1167,8 @@ export const getAdById = async (req, res) => {
       ...ad.toObject(),
       canPurchase:isPurchasable(ad) && !ad.reservedOrderId,
       seller: seller || null,
+      // Running Weekly Deal: original price, deal price, % off and savings.
+      deal: ad.status === "Approved" ? await currentDealPricing(ad) : null,
     });
   } catch (error) {
     console.error("Error fetching ad:", error);

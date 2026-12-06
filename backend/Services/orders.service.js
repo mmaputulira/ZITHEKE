@@ -6,6 +6,7 @@ import Order from "../models/Order.js";
 import { isPurchasable, normalizeCurrency, policyError } from "../utils/marketplacePolicy.js";
 import { assertMerchantUid } from "./marketplaceIdentity.service.js";
 import { expireActiveAdBoostForSale } from "./payments/subscriptionExpiry.service.js";
+import { currentDealPricing } from "./weeklyDeals.service.js";
 
 export const createPurchaseRequest = async ({ buyer, adId, offerId, note = "" }) => {
   if (!mongoose.Types.ObjectId.isValid(adId)) throw policyError(400, "Invalid listing ID.");
@@ -27,14 +28,20 @@ export const createPurchaseRequest = async ({ buyer, adId, offerId, note = "" })
       }
       const offer = await Offer.findOne(query).sort({ respondedAt: -1, updatedAt: -1 }).session(session);
       if (offerId && !offer) throw policyError(409, "This accepted offer is unavailable.");
-      const amount = offer ? Number(offer.agreedAmount ?? offer.amount) : Number(ad.price);
+      // A running Weekly Deal sets the price charged. An accepted offer still
+      // applies when it is lower than the deal price.
+      const deal = await currentDealPricing(ad, { session });
+      const offerAmount = offer ? Number(offer.agreedAmount ?? offer.amount) : null;
+      const useDeal = Boolean(deal) && (offerAmount === null || deal.dealPrice < offerAmount);
+      const amount = useDeal ? deal.dealPrice : offer ? offerAmount : Number(ad.price);
       if (!Number.isFinite(amount) || amount <= 0) throw policyError(409, "Invalid agreed purchase price.");
       if (offer && normalizeCurrency(offer.currency) !== normalizeCurrency(ad.currency)) throw policyError(409, "Offer currency does not match the listing.");
       const [order] = await Order.create([{
         orderReference: `ZTH-ORD-${new Date().toISOString().slice(0,10).replaceAll('-','')}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,
         adId: ad._id, buyerUid: buyer.uid, buyerName: buyer.name || "Buyer", sellerUid: ad.ownerUid, sellerName: merchant.name,
         titleSnapshot: ad.title, imageSnapshot: ad.images?.[0] || "", amount, currency: normalizeCurrency(ad.currency),
-        source: offer ? "accepted_offer" : "listing_price", offerId: offer?._id || null, openKey,
+        source: useDeal ? "weekly_deal" : offer ? "accepted_offer" : "listing_price", offerId: useDeal ? null : offer?._id || null, openKey,
+        listPrice: Number.isFinite(Number(ad.price)) ? Number(ad.price) : null, dealId: useDeal ? deal.dealId : null,
         buyerNote: String(note).trim().slice(0,500),
       }], { session });
       result = { order, reused: false };

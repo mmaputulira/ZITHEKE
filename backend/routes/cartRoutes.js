@@ -7,6 +7,7 @@ import { requireBuyer } from "../middlewares/marketplaceAuth.js";
 import { isPurchasable } from "../utils/marketplacePolicy.js";
 import { assertMerchantUid } from "../Services/marketplaceIdentity.service.js";
 import { createPurchaseRequest } from "../Services/orders.service.js";
+import { withDealPricing } from "../Services/weeklyDeals.service.js";
 const router = express.Router();
 router.use(authMiddleware, requireBuyer);
 router.get("/", async (req,res) => {
@@ -16,7 +17,10 @@ router.get("/", async (req,res) => {
     try { await assertMerchantUid(ad.ownerUid); } catch { available = false; }
     return { ...ad.toObject(), available };
   }));
-  res.json({ items });
+  // Weekly Deal prices are what the buyer will be charged for each item.
+  const priced = (await withDealPricing(items)).map((item) => ({ ...item, unitPrice: item.deal ? item.deal.dealPrice : Number(item.price || 0) }));
+  const total = priced.filter((item) => item.available).reduce((sum, item) => sum + item.unitPrice, 0);
+  res.json({ items: priced, total });
 });
 router.post("/items", async (req,res) => {
   if (!mongoose.Types.ObjectId.isValid(req.body.adId)) return res.status(400).json({ message:"Invalid listing." });

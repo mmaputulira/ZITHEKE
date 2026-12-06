@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { normalizeRankingSettings } from "../Services/promotionRanking.service.js";
 import { RANKING_DEFAULTS } from "../constants/rankingDefaults.js";
 import { normalizeDeal } from "../Controllers/promotionController.js";
+import { dealPricing } from "../Services/weeklyDeals.service.js";
 import { planKindOf, DEFAULT_BOOST_PACKAGES } from "../constants/planKinds.js";
 import { parseReportRange } from "../Services/payments/revenueModelReport.service.js";
 import { permissionForRequest } from "../utils/adminAccess.js";
@@ -31,18 +32,35 @@ test("default weights keep a running boost above a subscription-only seller", ()
   assert.ok(lowestBoost > highestSubscription + w.quality + w.recency);
 });
 
-test("weekly deal validation", () => {
+test("weekly deal validation: linked to an advert, with a deal price", () => {
   const now = Date.now();
-  const ok = normalizeDeal({ title: "Deal", image: "/uploads/x.jpg", startsAt: new Date(now), endsAt: new Date(now + 7 * DAY) });
+  const adId = "64b000000000000000000001";
+  const ok = normalizeDeal({ adId, dealPrice: "35000", startsAt: new Date(now), endsAt: new Date(now + 7 * DAY) });
   assert.ok(ok.deal);
   assert.equal(ok.deal.isActive, true);
-  assert.match(normalizeDeal({ image: "/x.jpg", startsAt: now, endsAt: now + DAY }).error, /title/);
-  assert.match(normalizeDeal({ title: "D", image: "/x.jpg", startsAt: new Date(now), endsAt: new Date(now - DAY) }).error, /end after/);
-  assert.match(normalizeDeal({ title: "D", image: "/x.jpg", startsAt: new Date(now), endsAt: new Date(now + 70 * DAY) }).error, /62 days/);
-  assert.match(normalizeDeal({ title: "D", startsAt: new Date(now), endsAt: new Date(now + DAY) }).error, /advert or upload/);
-  assert.match(normalizeDeal({ title: "D", image: "/x.jpg", linkUrl: "javascript:alert(1)", startsAt: new Date(now), endsAt: new Date(now + DAY) }).error, /link/);
-  assert.match(normalizeDeal({ title: "D", image: "//evil.example/x.jpg", startsAt: new Date(now), endsAt: new Date(now + DAY) }).error, /picture/);
-  assert.match(normalizeDeal({ title: "D", adId: "nope", startsAt: new Date(now), endsAt: new Date(now + DAY) }).error, /valid advert/);
+  assert.equal(ok.deal.dealPrice, 35000);
+  assert.equal(ok.deal.image, "", "no picture is copied: the advert's own picture is used");
+  assert.equal(ok.deal.title, "", "title is optional: the advert title is used");
+  assert.match(normalizeDeal({ dealPrice: 100, startsAt: new Date(now), endsAt: new Date(now + DAY) }).error, /advert/);
+  assert.match(normalizeDeal({ adId: "nope", dealPrice: 100, startsAt: new Date(now), endsAt: new Date(now + DAY) }).error, /valid advert/);
+  assert.match(normalizeDeal({ adId, startsAt: new Date(now), endsAt: new Date(now + DAY) }).error, /deal price/);
+  assert.match(normalizeDeal({ adId, dealPrice: 0, startsAt: new Date(now), endsAt: new Date(now + DAY) }).error, /deal price/);
+  assert.match(normalizeDeal({ adId, dealPrice: 100, startsAt: new Date(now), endsAt: new Date(now - DAY) }).error, /end after/);
+  assert.match(normalizeDeal({ adId, dealPrice: 100, startsAt: new Date(now), endsAt: new Date(now + 70 * DAY) }).error, /62 days/);
+});
+
+test("weekly deal pricing: slashed price, % off and savings", () => {
+  const p = dealPricing({ _id: "d1", dealPrice: 35000, endsAt: new Date() }, { price: 50000 });
+  assert.equal(p.originalPrice, 50000);
+  assert.equal(p.dealPrice, 35000);
+  assert.equal(p.savings, 15000);
+  assert.equal(p.discountPercent, 30);
+  // Rounded down, never overstating the discount.
+  assert.equal(dealPricing({ dealPrice: 6700 }, { price: 10000 }).discountPercent, 33);
+  // No deal when it does not lower the price (e.g. the seller cut the advert price).
+  assert.equal(dealPricing({ dealPrice: 50000 }, { price: 50000 }), null);
+  assert.equal(dealPricing({ dealPrice: 60000 }, { price: 50000 }), null);
+  assert.equal(dealPricing({ dealPrice: 100 }, { price: null }), null);
 });
 
 test("plan kinds: subscriptions by default, four boost packages with rising priority", () => {
@@ -71,7 +89,7 @@ test("admin permissions for the new pages", () => {
   assert.equal(p("POST", "/site/deals"), "site.write");
   assert.equal(p("PUT", "/site/deals/abc123"), "site.write");
   assert.equal(p("DELETE", "/site/deals/abc123"), "site.write");
-  assert.equal(p("POST", "/site/deals/image"), "site.write");
+  assert.equal(p("PATCH", "/site/deals/abc123/active"), "site.write");
   assert.equal(p("GET", "/promotion/ranking"), "plans.read");
   assert.equal(p("GET", "/promotion/ranking/preview"), "plans.read");
   assert.equal(p("PUT", "/promotion/ranking"), "plans.write");

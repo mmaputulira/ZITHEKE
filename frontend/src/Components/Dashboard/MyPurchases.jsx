@@ -79,7 +79,7 @@ export default function MyPurchases() {
                   </div>
                   <h2 className="mt-2 text-lg font-bold text-slate-900">{order.titleSnapshot}</h2>
                   <p className="mt-1 text-xl font-bold text-[#2E3192]">{formatPrice(order.amount)}</p>
-                  <p className="mt-2 text-xs text-slate-500">Seller: {order.sellerName || "Marketplace seller"} · {order.source === "accepted_offer" ? "Agreed offer price" : "Listing price"} · Payment/collection is arranged directly with the seller.</p>
+                  <p className="mt-2 text-xs text-slate-500">Seller: {order.sellerName || "Marketplace seller"} · {order.source === "accepted_offer" ? "Agreed offer price" : order.source === "weekly_deal" ? `Weekly Deal price${order.listPrice ? `, you saved ${formatPrice(Math.max(0, order.listPrice - order.amount))}` : ""}` : "Listing price"} · Payment/collection is arranged directly with the seller.</p>
                 </div>
                 <div className="flex flex-wrap gap-2 md:justify-end">
                   <button onClick={() => navigate(`/ad/${order.adId?._id || order.adId}`)} className="rounded-full border px-4 py-2 text-sm font-semibold text-[#2E3192]">View Listing</button>

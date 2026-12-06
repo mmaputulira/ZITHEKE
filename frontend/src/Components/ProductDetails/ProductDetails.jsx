@@ -42,6 +42,7 @@ import { useAuth } from "../../context/AuthContext";
 import Swal from "sweetalert2";
 import SellerChatPopup from "../ChatPopup/SellerChatPopup";
 import PremiumSellerBadge from "../Common/PremiumSellerBadge.jsx";
+import DealPrice from "../Common/DealPrice.jsx";
 import { promptCurrencyAmount } from "../../utils/promptCurrencyAmount";
 
 const normalizePhone = (number) => {
@@ -634,7 +635,16 @@ const ProductDetails = () => {
             navigate(target);
             return;
           }
-          navigate(-1);
+          // Go back only when there is a previous page in this tab. A page opened
+          // directly (new tab, shared link, deal link) has none, so going "back"
+          // did nothing: send the buyer to the listings instead.
+          const historyIndex = Number(window.history.state?.idx ?? 0);
+          if (historyIndex > 0 && location.key !== "default") {
+            navigate(-1);
+            return;
+          }
+          const fallback = location.state?.from || (ad?.category ? `/category/${encodeURIComponent(ad.category)}` : "/all-ads");
+          navigate(fallback, { replace: true });
         }}
         whileHover={{ x: -5 }}
         className="flex items-center text-[#2E3192] mb-8 font-medium hover:underline"
@@ -828,11 +838,18 @@ const ProductDetails = () => {
 
             {/* Price Block */}
             <div className="flex items-center justify-between flex-wrap gap-3">
-              {!hidePriceAndDetails && (
+              {!hidePriceAndDetails && (ad.deal ? (
+                <div className="rounded-2xl border border-[#F9B233]/50 bg-[#FFF9EC] px-4 py-3 shadow-inner">
+                  <DealPrice deal={ad.deal} size="lg" />
+                  <p className="mt-1 text-xs text-slate-500">
+                    Weekly Deal price applies to purchase requests until {new Date(ad.deal.endsAt).toLocaleDateString("en-GB")}.
+                  </p>
+                </div>
+              ) : (
                 <p className="price-tag-lg text-[#2E3192] bg-[#2E3192]/5 px-4 py-2 rounded-2xl shadow-inner">
                   {formatPrice(ad.price)}
                 </p>
-              )}
+              ))}
 
               {/* Optional Category Tag */}
               {ad.category && (

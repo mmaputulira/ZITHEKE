@@ -13,7 +13,10 @@ const orderSchema = new mongoose.Schema(
     imageSnapshot: { type: String, default: "" },
     amount: { type: Number, required: true, min: 0 },
     currency: { type: String, default: "MWK" },
-    source: { type: String, enum: ["listing_price", "accepted_offer"], default: "listing_price" },
+    source: { type: String, enum: ["listing_price", "accepted_offer", "weekly_deal"], default: "listing_price" },
+    // The advert price when the order was made, and the Weekly Deal applied (if any).
+    listPrice: { type: Number, default: null, min: 0 },
+    dealId: { type: mongoose.Schema.Types.ObjectId, ref: "Deal", default: null, index: true },
     offerId: { type: mongoose.Schema.Types.ObjectId, ref: "Offer", default: null },
     paymentArrangement: {
       type: String,
