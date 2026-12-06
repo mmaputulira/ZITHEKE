@@ -33,7 +33,7 @@ export const previewRanking = (params={}) => adminApi.get("/promotion/ranking/pr
 export const getRevenueModelReport = (params={}) => adminApi.get("/promotion/revenue-report",{params}).then(r=>r.data?.report);
 export const listDeals = () => adminApi.get("/site/deals").then(r=>r.data?.deals || []);
 export const searchDealAdverts = (q="") => adminApi.get("/site/deals/adverts",{params:{q}}).then(r=>r.data?.ads || []);
-export const uploadDealImage = (file) => { const body=new FormData(); body.append("image",file); return adminApi.post("/site/deals/image",body).then(r=>r.data?.image || ""); };
+export const setDealActive = (id,isActive) => adminApi.patch(`/site/deals/${id}/active`,{isActive}).then(r=>r.data);
 export const createDeal = (deal) => adminApi.post("/site/deals",deal).then(r=>r.data);
 export const updateDeal = (id,deal) => adminApi.put(`/site/deals/${id}`,deal).then(r=>r.data);
 export const deleteDeal = (id) => adminApi.delete(`/site/deals/${id}`).then(r=>r.data);

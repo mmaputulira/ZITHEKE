@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { formatPrice } from "../../utils/formatPrice.js";
 import { motion, useReducedMotion } from "framer-motion";
 import axios from "axios";
-import { Eye, MapPin, Loader2 } from "lucide-react";
+import { MapPin, Loader2, Star, Store } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination, Mousewheel, A11y } from "swiper/modules";
@@ -26,14 +26,13 @@ const FeaturedListings = () => {
   useEffect(() => {
     const fetchAds = async () => {
       try {
-        const res = await axios.get(`${BASE_URL}/ads/promo?limit=10`);
+        // Every advert with a paid, active boost qualifies for Featured Listings,
+        // whatever its package or category. Higher packages are ranked first.
+        const res = await axios.get(`${BASE_URL}/ads/promo?limit=12&placement=any`);
         const data = Array.isArray(res.data)
           ? res.data
           : res.data?.ads || [];
-        const filtered = data.filter(
-          (ad) => !["Jobs", "Services"].includes(ad.category)
-        );
-        setAds(filtered.slice(0, 10));
+        setAds(data.slice(0, 12));
       } catch (error) {
         console.error("Error fetching featured ads:", error);
         setAds([]);
@@ -83,13 +82,13 @@ const FeaturedListings = () => {
             Featured <span className="text-[var(--brand)]">Listings</span>
           </motion.h2>
           <p className="text-gray-600 max-w-2xl mx-auto">
-            Paid promoted listings receiving extra visibility on Zitheke.
+            Boosted adverts from Zitheke sellers, featured here for the length of their boost.
           </p>
         </div>
 
         {/* SLIDER */}
         {ads.length === 0 ? (
-          <p className="text-center text-gray-500">No featured ads yet.</p>
+          <p className="text-center text-gray-500">No featured adverts right now. Boost an advert to feature it here.</p>
         ) : (
           <Swiper
             modules={[Autoplay, Pagination, Mousewheel, A11y]}
@@ -136,6 +135,10 @@ const FeaturedListings = () => {
                       transition={{ duration: 0.7 }}
                     />
 
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#F9B233] px-2.5 py-1 text-[11px] font-bold text-[#1A1D64] shadow">
+                      <Star size={12} /> Featured
+                    </span>
+
                     {/* OVERLAY */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition" />
                   </div>
@@ -172,8 +175,8 @@ const FeaturedListings = () => {
                       <span className="flex items-center gap-1">
                         <MapPin size={14} /> {ad.city || "Unknown"}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Eye size={14} /> {ad.views || 0} views
+                      <span className="flex min-w-0 items-center gap-1">
+                        <Store size={14} className="shrink-0" /> <span className="truncate">{ad.ownerName || "Seller"}</span>
                       </span>
                     </div>
                   </div>

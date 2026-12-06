@@ -43,6 +43,8 @@ test("Revenue model: subscriptions and boosts are independent (spec section 9)",
   const { default: Payment } = await import("../models/Payment.js");
   const { default: PaymentEvent } = await import("../models/PaymentEvent.js");
   const { default: Deal } = await import("../models/Deal.js");
+  const { default: Order } = await import("../models/Order.js");
+  const { default: Offer } = await import("../models/Offer.js");
   const { default: planService } = await import("../Services/payments/plan.service.js");
   const { default: subscriptionService } = await import("../Services/payments/subscription.service.js");
   const { default: paymentVerification } = await import("../Services/payments/paymentVerification.service.js");
@@ -51,8 +53,10 @@ test("Revenue model: subscriptions and boosts are independent (spec section 9)",
   const { rankedAdsQuery, invalidateRankingCache } = await import("../Services/promotionRanking.service.js");
   const { getRevenueModelReport } = await import("../Services/payments/revenueModelReport.service.js").then((m) => m.default);
   const { getPublicSellerBadge } = await import("../Controllers/publicSellerController.js");
-  const { listPublicDeals, createAdminDeal, updateAdminDeal } = await import("../Controllers/promotionController.js");
-  await Promise.all([User, Ad, Plan, Subscription, Payment, PaymentEvent, Deal].map((m) => m.init()));
+  const { listPublicDeals, listAdminDeals, createAdminDeal, updateAdminDeal, setAdminDealActive } = await import("../Controllers/promotionController.js");
+  const { createPurchaseRequest } = await import("../Services/orders.service.js");
+  const { getPromoAds } = await import("../Controllers/adController.js");
+  await Promise.all([User, Ad, Plan, Subscription, Payment, PaymentEvent, Deal, Order, Offer].map((m) => m.init()));
 
   // The gateway answer is controlled by the test; nothing leaves the machine.
   let gatewayStatus = "paid";
@@ -240,23 +244,85 @@ test("Revenue model: subscriptions and boosts are independent (spec section 9)",
     assert.ok(report.services.boost.upgraded >= 1);
   });
 
-  await t.test("weekly deals: expired deals leave the homepage, admin changes show", async () => {
+  await t.test("weekly deals: linked to the advert, priced, expire and admin changes show", async () => {
     const owner = await seller("deal-seller");
-    const ad = await advert(owner, "Weekly deal advert");
-    const live = await callHandler(createAdminDeal, { body: { title: "Half price phones", adId: String(ad._id), startsAt: new Date(Date.now() - DAY), endsAt: new Date(Date.now() + 6 * DAY) } });
-    assert.equal(live.status, 201);
-    await Deal.create({ title: "Last week's deal", image: "/uploads/old.jpg", startsAt: new Date(Date.now() - 9 * DAY), endsAt: new Date(Date.now() - 2 * DAY) });
+    const ad = await advert(owner, "Wireless Headphones");
+    await Ad.updateOne({ _id: ad._id }, { $set: { price: 50000, images: ["https://api.zitheke.com/uploads/images/headphones.jpg"] } });
+    const period = { startsAt: new Date(Date.now() - DAY), endsAt: new Date(Date.now() + 6 * DAY) };
 
-    let titles = (await callHandler(listPublicDeals)).body.deals.map((d) => d.title);
-    assert.deepEqual(titles, ["Half price phones"]);
+    // The deal price must be lower than the advert price.
+    const tooHigh = await callHandler(createAdminDeal, { body: { adId: String(ad._id), dealPrice: 50000, ...period } });
+    assert.equal(tooHigh.status, 400);
+
+    const live = await callHandler(createAdminDeal, { body: { adId: String(ad._id), dealPrice: 35000, ...period } });
+    assert.equal(live.status, 201);
+    // A second deal on the same advert in the same period is refused.
+    const overlap = await callHandler(createAdminDeal, { body: { adId: String(ad._id), dealPrice: 30000, ...period } });
+    assert.equal(overlap.status, 409);
+    await Deal.create({ title: "Last week's deal", adId: ad._id, dealPrice: 40000, startsAt: new Date(Date.now() - 20 * DAY), endsAt: new Date(Date.now() - 12 * DAY) });
+
+    let deals = (await callHandler(listPublicDeals)).body.deals;
+    assert.equal(deals.length, 1);
+    assert.equal(deals[0].title, "Wireless Headphones", "the advert title is used");
+    assert.equal(deals[0].originalPrice, 50000);
+    assert.equal(deals[0].dealPrice, 35000);
+    assert.equal(deals[0].discountPercent, 30);
+    assert.equal(deals[0].savings, 15000);
+    assert.equal(deals[0].link, `/ad/${ad._id}`);
+
+    // The picture is the advert's own, by reference: a new advert picture shows at once.
+    await Ad.updateOne({ _id: ad._id }, { $set: { images: ["https://api.zitheke.com/uploads/images/headphones-new.jpg"] } });
+    deals = (await callHandler(listPublicDeals)).body.deals;
+    assert.equal(deals[0].image, "https://api.zitheke.com/uploads/images/headphones-new.jpg");
+    assert.equal((await Deal.findById(live.body.deal._id).lean()).image, "");
+
+    // The deal price is what the buyer is charged, not just a label.
+    const buyer = await User.create({ uid: "deal-buyer", name: "Deal Buyer", email: "deal-buyer@test.example", authProvider: "google", accountType: "buyer" });
+    const { order } = await createPurchaseRequest({ buyer, adId: ad._id });
+    assert.equal(order.amount, 35000);
+    assert.equal(order.source, "weekly_deal");
+    assert.equal(order.listPrice, 50000);
+    assert.equal(String(order.dealId), String(live.body.deal._id));
+
+    // Admin can follow the orders a deal brought in.
+    const admin = (await callHandler(listAdminDeals)).body.deals.find((d) => String(d._id) === String(live.body.deal._id));
+    assert.equal(admin.stats.orders, 1);
+    assert.equal(admin.stats.open, 1);
+    assert.equal(admin.warning, "");
 
     const id = String(live.body.deal._id);
-    const changed = await callHandler(updateAdminDeal, { params: { id }, body: { title: "Phones at 40% off", adId: String(ad._id), startsAt: new Date(Date.now() - DAY), endsAt: new Date(Date.now() + 6 * DAY) } });
+    const changed = await callHandler(updateAdminDeal, { params: { id }, body: { title: "Headphones at 30% off", adId: String(ad._id), dealPrice: 35000, ...period } });
     assert.equal(changed.status, 200);
-    titles = (await callHandler(listPublicDeals)).body.deals.map((d) => d.title);
-    assert.deepEqual(titles, ["Phones at 40% off"]);
+    assert.deepEqual((await callHandler(listPublicDeals)).body.deals.map((d) => d.title), ["Headphones at 30% off"]);
 
-    await callHandler(updateAdminDeal, { params: { id }, body: { title: "Phones at 40% off", adId: String(ad._id), startsAt: new Date(Date.now() - 3 * DAY), endsAt: new Date(Date.now() - 1000) } });
+    const hidden = await callHandler(setAdminDealActive, { params: { id }, body: { isActive: false } });
+    assert.equal(hidden.status, 200);
     assert.equal((await callHandler(listPublicDeals)).body.deals.length, 0);
+    await callHandler(setAdminDealActive, { params: { id }, body: { isActive: true } });
+
+    await callHandler(updateAdminDeal, { params: { id }, body: { adId: String(ad._id), dealPrice: 35000, startsAt: new Date(Date.now() - 3 * DAY), endsAt: new Date(Date.now() - 1000) } });
+    assert.equal((await callHandler(listPublicDeals)).body.deals.length, 0);
+    // Once the deal has ended, new orders use the normal price again.
+    const other = await User.create({ uid: "late-buyer", name: "Late Buyer", email: "late-buyer@test.example", authProvider: "google", accountType: "buyer" });
+    const { order: late } = await createPurchaseRequest({ buyer: other, adId: ad._id });
+    assert.equal(late.amount, 50000);
+    assert.equal(late.source, "listing_price");
+  });
+
+  await t.test("featured listings: every active paid boost appears, expired ones do not", async () => {
+    const owner = await seller("featured-seller");
+    const starterAd = await advert(owner, "Starter boosted advert");
+    const jobsAd = await Ad.create({ ownerUid: owner.uid, title: "Boosted jobs advert", description: "A boosted advert in the jobs category.", category: "Jobs", price: 0, images: ["/uploads/a.jpg"], status: "Approved" });
+    await boostAd(owner, starterAd, "boost-starter");
+    await boostAd(owner, jobsAd, "boost-standard");
+    invalidateRankingCache();
+    const featured = (await callHandler(getPromoAds, { query: { placement: "any", limit: 24 } })).body.ads.map((a) => String(a._id));
+    assert.ok(featured.includes(String(starterAd._id)), "a Boost Starter advert is featured");
+    assert.ok(featured.includes(String(jobsAd._id)), "boosted adverts in any category are featured");
+
+    await expireNow({ adId: starterAd._id, scope: "ad_boost" });
+    const after = (await callHandler(getPromoAds, { query: { placement: "any", limit: 24 } })).body.ads.map((a) => String(a._id));
+    assert.ok(!after.includes(String(starterAd._id)), "an expired boost leaves Featured Listings");
+    assert.equal((await Ad.findById(starterAd._id).lean()).status, "Approved", "the advert stays in ordinary listings");
   });
 });
